@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ONG partenaires — Human A(i)ds</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,400;0,9..144,500;0,9..144,700;1,9..144,300;1,9..144,400;1,9..144,700&family=DM+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="site.css">
+<style>
+  /* Hero stat strip */
+  .hero-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2rem; padding: 2.5rem 0 0; }
+  @media (max-width: 720px) { .hero-stats { grid-template-columns: 1fr; gap: 1rem; } }
+
+  /* ONG cards — large editorial card per partner */
+  .ong-grid { display: flex; flex-direction: column; gap: 1.6rem; }
+  .ong-card {
+    background: var(--card); border: 2px solid var(--brown);
+    border-radius: var(--r-card); box-shadow: var(--shadow-hand);
+    padding: 2rem; display: grid; grid-template-columns: 110px 1fr 220px; gap: 2rem;
+    align-items: center; position: relative; overflow: hidden;
+  }
+  @media (max-width: 820px) { .ong-card { grid-template-columns: 80px 1fr; gap: 1.2rem; } .ong-card .ong-impact { grid-column: 1 / -1; border-top: 1.5px dashed rgba(44,26,14,.15); padding-top: 1.2rem; } }
+
+  .ong-emblem {
+    width: 110px; height: 110px; border-radius: 18px;
+    background: var(--sand); border: 2px solid var(--brown);
+    box-shadow: 2px 3px 0 var(--brown);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .ong-emblem.small { width: 80px; height: 80px; border-radius: 14px; }
+
+  .ong-body .row { display: flex; gap: .6rem; align-items: center; flex-wrap: wrap; margin-bottom: .5rem; }
+  .ong-body h3 { font-family: 'Fraunces', serif; font-weight: 400; font-size: 1.7rem; }
+  .ong-body h3 b { font-weight: 700; }
+  .ong-body .full { font-size: .82rem; color: var(--mu); letter-spacing: 0.06em; }
+  .ong-body p.desc { font-size: .97rem; color: var(--brownS); line-height: 1.6; margin-top: .6rem; max-width: 50ch; }
+
+  .ong-impact {
+    background: var(--cream); border: 1.6px solid var(--brown);
+    border-radius: 14px; padding: 1.2rem;
+    text-align: center; box-shadow: 2px 3px 0 var(--brown);
+  }
+  .ong-impact .v { font-family: 'Fraunces', serif; font-size: 1.8rem; color: var(--saffron); letter-spacing: -.01em; }
+  .ong-impact .v i { color: var(--terra); font-style: italic; }
+  .ong-impact .l { font-size: .72rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--mu); margin-top: .3rem; }
+  .ong-impact .rate { font-size: .82rem; color: var(--brownS); margin-top: .55rem; padding-top: .55rem; border-top: 1.2px dashed rgba(44,26,14,.15); }
+  .ong-impact .rate b { font-family: 'Fraunces', serif; color: var(--terra); font-weight: 400; font-size: 1rem; }
+
+  /* Status pill — "sollicitée" vs "convention signée" */
+  .ong-card .tag.status-pending { background: var(--sand); color: var(--brownS); border: 1.2px solid rgba(44,26,14,.25); }
+  .ong-card .tag.status-active  { background: var(--terra); color: var(--cream); border-color: var(--terra); }
+
+  /* Selection process callout */
+  .process {
+    display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 1rem;
+  }
+  @media (max-width: 820px) { .process { grid-template-columns: 1fr 1fr; } }
+  .process .item {
+    background: var(--card); border: 1.5px solid var(--brown);
+    border-radius: 14px; padding: 1.2rem; box-shadow: 2px 3px 0 var(--brown);
+  }
+  .process .item .ix { font-family: 'Fraunces', serif; font-size: 2rem; color: var(--terra); font-style: italic; line-height: 1; }
+  .process .item h4 { font-family: 'Fraunces', serif; font-weight: 400; font-size: 1.1rem; margin-top: .4rem; }
+  .process .item p { font-size: .85rem; color: var(--brownS); margin-top: .35rem; line-height: 1.55; }
+
+  /* Contact band */
+  #contact { scroll-margin-top: 6rem; }
+  .contact-card {
+    background: var(--brown); color: var(--cream);
+    border-radius: 24px; padding: 3rem;
+    display: grid; grid-template-columns: 1.4fr 1fr; gap: 2.5rem; align-items: center;
+    position: relative; overflow: hidden;
+  }
+  .contact-card::before {
+    content: '✉'; position: absolute; top: -2rem; right: -1rem;
+    font-size: 11rem; color: var(--saffron); opacity: .12; line-height: 1;
+  }
+  @media (max-width: 720px) { .contact-card { grid-template-columns: 1fr; padding: 2rem; } }
+  .contact-card h3 { font-family: 'Fraunces', serif; font-weight: 400; font-size: 1.9rem; color: var(--cream); }
+  .contact-card h3 i { color: var(--saffron); }
+  .contact-card p { color: rgba(255,255,255,.78); line-height: 1.6; margin-top: .6rem; }
+  .contact-card .btn { background: var(--saffron); color: var(--brown); border-color: var(--saffron); box-shadow: 3px 4px 0 rgba(232,160,32,.4); }
+</style>
+</head>
+<body>
+
+<!-- ─── NAV ─── -->
+<nav class="nav">
+  <a href="index.html" class="logo">Human A<b>(i)</b>ds</a>
+  <div class="nav-links">
+    <a href="manifeste.html">Manifeste</a>
+    <a href="comment-ca-marche.html">Comment ça marche</a>
+    <a href="ong-partenaires.html" class="active">ONG partenaires</a>
+    <a href="transparence.html">Transparence</a>
+    <a href="faq.html">FAQ</a>
+  </div>
+  <a href="index.html#download" class="npill">Télécharger</a>
+</nav>
+
+<!-- ─── HERO ─── -->
+<section class="page-hero">
+  <div class="wrap" style="display:grid; grid-template-columns: 1.3fr 1fr; gap: 4rem; align-items: end;">
+    <div>
+      <span class="eyebrow">Nos cibles de partenariat</span>
+      <h1>Cinq ONG <i>de confiance</i>.<br>Choisies une par une.</h1>
+    </div>
+    <p class="lead">
+      Voici les cinq organisations vers lesquelles Human A(i)ds prévoit
+      de reverser ses revenus pub. Aucune convention de reversement n'est
+      encore signée — c'est l'étape suivante, et la condition pour que les
+      premiers euros circulent réellement.
+    </p>
+  </div>
+
+  <div class="wrap hero-stats mt-4">
+    <div class="stat">
+      <div class="v"><i data-ha-bind="total-euros">0,00 €</i></div>
+      <div class="l">Reversés à ce jour</div>
+    </div>
+    <div class="stat">
+      <div class="v"><i>5</i> ONG</div>
+      <div class="l">Sollicitées pour partenariat</div>
+    </div>
+    <div class="stat">
+      <div class="v"><i data-ha-bind="contributors-count">0</i></div>
+      <div class="l">Contributeurs actifs</div>
+    </div>
+  </div>
+</section>
+
+<div class="wrap"><div class="dash-divide"></div></div>
+
+<!-- ─── ONG CARDS ─── -->
+<section class="s" style="padding-top: 3rem; padding-bottom: 2rem;">
+  <div class="wrap">
+
+    <div class="ong-grid">
+
+      <!-- PAM -->
+      <div class="ong-card">
+        <div class="ong-emblem">
+          <svg width="68" height="68" viewBox="0 0 56 56" fill="none">
+            <path d="M6 36Q6 48 28 50Q50 48 50 36L47 22Q44 14 28 14Q12 14 9 22Z" fill="#E8A020" fill-opacity=".24" stroke="#5C3520" stroke-width="2"/>
+            <ellipse cx="28" cy="22" rx="19" ry="8" fill="#FAF6EF" stroke="#5C3520" stroke-width="1.8"/>
+            <circle cx="22" cy="34" r="2" fill="#C8865A" opacity=".75"/>
+            <circle cx="28" cy="30" r="2" fill="#C8865A" opacity=".75"/>
+            <circle cx="34" cy="36" r="2" fill="#C8865A" opacity=".75"/>
+          </svg>
+        </div>
+        <div class="ong-body">
+          <div class="row"><span class="tag">Alimentation</span><span class="tag status-pending">Sollicitée</span></div>
+          <h3><b>PAM</b> · Programme Alimentaire Mondial</h3>
+          <div class="full">Onu · Rome, Italie · Prix Nobel de la Paix 2020</div>
+          <p class="desc">
+            Plus grande organisation humanitaire d'aide alimentaire au monde.
+            Assiste plus de 150 M de personnes dans plus de 120 pays, des camps
+            de réfugiés aux zones de conflit actives.
+          </p>
+        </div>
+        <div class="ong-impact">
+          <div class="v" data-ha-bind="ong:PAM:euros">0,00 €</div>
+          <div class="l">Reversés via Human A(i)ds</div>
+          <div class="rate"><b data-ha-bind="ong:PAM:units">0 rations</b></div>
+        </div>
+      </div>
+
+      <!-- UNICEF -->
+      <div class="ong-card">
+        <div class="ong-emblem">
+          <svg width="68" height="68" viewBox="0 0 56 56" fill="none">
+            <path d="M28 4Q46 26 46 40A18 18 0 0 1 10 40Q10 26 28 4Z" fill="#4A9EB5" fill-opacity=".24" stroke="#5C3520" stroke-width="2"/>
+            <path d="M22 36Q22 42 28 42" stroke="#5C3520" stroke-width="1.6" fill="none" stroke-linecap="round" opacity=".6"/>
+          </svg>
+        </div>
+        <div class="ong-body">
+          <div class="row"><span class="tag">Eau & enfance</span><span class="tag status-pending">Sollicitée</span></div>
+          <h3><b>UNICEF</b> · Fonds des Nations Unies pour l'enfance</h3>
+          <div class="full">Onu · New York, États-Unis · Présent dans 190 pays</div>
+          <p class="desc">
+            Eau potable, vaccination, scolarisation, protection contre la
+            malnutrition. Chaque jour, l'UNICEF intervient sur 5 fronts pour
+            la survie et le développement des enfants.
+          </p>
+        </div>
+        <div class="ong-impact">
+          <div class="v" data-ha-bind="ong:UNICEF:euros">0,00 €</div>
+          <div class="l">Reversés via Human A(i)ds</div>
+          <div class="rate"><b data-ha-bind="ong:UNICEF:units">0 L d'eau</b></div>
+        </div>
+      </div>
+
+      <!-- MSF -->
+      <div class="ong-card">
+        <div class="ong-emblem">
+          <svg width="68" height="68" viewBox="0 0 56 56" fill="none">
+            <ellipse cx="28" cy="32" rx="20" ry="11" fill="#E8A020" fill-opacity=".3" stroke="#5C3520" stroke-width="2" transform="rotate(-30 28 32)"/>
+            <line x1="12" y1="20" x2="44" y2="44" stroke="#5C3520" stroke-width="1.6"/>
+          </svg>
+        </div>
+        <div class="ong-body">
+          <div class="row"><span class="tag">Santé</span><span class="tag status-pending">Sollicitée</span></div>
+          <h3><b>MSF</b> · Médecins Sans Frontières</h3>
+          <div class="full">ONG française · Paris · Prix Nobel de la Paix 1999</div>
+          <p class="desc">
+            Aide médicale d'urgence dans plus de 70 pays. Hôpitaux mobiles,
+            cliniques de campagne, vaccinations de masse. 67 000 personnels
+            médicaux sur le terrain.
+          </p>
+        </div>
+        <div class="ong-impact">
+          <div class="v" data-ha-bind="ong:MSF:euros">0,00 €</div>
+          <div class="l">Reversés via Human A(i)ds</div>
+          <div class="rate"><b data-ha-bind="ong:MSF:units">0 consultations</b></div>
+        </div>
+      </div>
+
+      <!-- CICR -->
+      <div class="ong-card">
+        <div class="ong-emblem">
+          <svg width="68" height="68" viewBox="0 0 56 56" fill="none">
+            <rect x="6" y="14" width="44" height="30" rx="3" fill="#D45050" fill-opacity=".22" stroke="#5C3520" stroke-width="2"/>
+            <path d="M6 14L28 32L50 14" stroke="#5C3520" stroke-width="1.8" fill="none"/>
+          </svg>
+        </div>
+        <div class="ong-body">
+          <div class="row"><span class="tag">Protection</span><span class="tag status-pending">Sollicitée</span></div>
+          <h3><b>CICR</b> · Comité international de la Croix-Rouge</h3>
+          <div class="full">Genève, Suisse · Présent dans plus de 100 pays</div>
+          <p class="desc">
+            Protection des civils en zones de conflit. Visite des prisonniers,
+            messages familiaux pour les personnes séparées, droit humanitaire
+            international.
+          </p>
+        </div>
+        <div class="ong-impact">
+          <div class="v" data-ha-bind="ong:CICR:euros">0,00 €</div>
+          <div class="l">Reversés via Human A(i)ds</div>
+          <div class="rate"><b data-ha-bind="ong:CICR:units">0 messages</b></div>
+        </div>
+      </div>
+
+      <!-- HCR -->
+      <div class="ong-card">
+        <div class="ong-emblem">
+          <svg width="68" height="68" viewBox="0 0 56 56" fill="none">
+            <path d="M8 46L28 10L48 46Z" fill="#C4622D" fill-opacity=".22" stroke="#5C3520" stroke-width="2"/>
+            <line x1="8" y1="46" x2="48" y2="46" stroke="#5C3520" stroke-width="2"/>
+            <rect x="24" y="32" width="8" height="14" rx="2" fill="#5C3520" opacity=".35"/>
+          </svg>
+        </div>
+        <div class="ong-body">
+          <div class="row"><span class="tag">Protection</span><span class="tag status-pending">Sollicitée</span></div>
+          <h3><b>HCR</b> · Haut Commissariat aux Réfugiés</h3>
+          <div class="full">Onu · Genève · Deux fois Prix Nobel de la Paix</div>
+          <p class="desc">
+            Abri, sécurité, soutien juridique pour les 110 M de personnes
+            déplacées dans le monde. Camps d'urgence, programmes
+            d'intégration, accompagnement administratif.
+          </p>
+        </div>
+        <div class="ong-impact">
+          <div class="v" data-ha-bind="ong:HCR:euros">0,00 €</div>
+          <div class="l">Reversés via Human A(i)ds</div>
+          <div class="rate"><b data-ha-bind="ong:HCR:units">0 abris</b></div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- ─── SELECTION CRITERIA ─── -->
+<section class="s">
+  <div class="wrap">
+    <span class="eyebrow">Critères de sélection</span>
+    <h2>Pourquoi <i>ces cinq</i>.</h2>
+    <p class="lead mt-2">
+      Je n'ai pas choisi ces ONG au hasard. Chacune coche les quatre
+      mêmes critères, qui sont les seuls qui me semblaient
+      non-négociables pour un projet de ce type.
+    </p>
+
+    <div class="process mt-4">
+      <div class="item">
+        <div class="ix">i.</div>
+        <h4>Indépendance financière</h4>
+        <p>Audit annuel public, comptes certifiés, gouvernance non liée à un État unique.</p>
+      </div>
+      <div class="item">
+        <div class="ix">ii.</div>
+        <h4>Présence terrain</h4>
+        <p>Au moins 5 ans d'opérations actives, équipes locales documentées, projets vérifiables.</p>
+      </div>
+      <div class="item">
+        <div class="ix">iii.</div>
+        <h4>Traçabilité des fonds</h4>
+        <p>Capacité à fournir un reporting sur les sommes reçues via Human A(i)ds.</p>
+      </div>
+      <div class="item">
+        <div class="ix">iv.</div>
+        <h4>Métaphore concrète</h4>
+        <p>Une unité d'impact tangible (ration, litre, consultation) pour rendre chaque clic mesurable.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ─── CONTACT BAND ─── -->
+<section class="s" id="contact">
+  <div class="wrap">
+    <div class="contact-card">
+      <div>
+        <span class="eyebrow" style="color: var(--saffron);">Vous êtes une ONG&nbsp;?</span>
+        <h3>Aidez-moi à transformer cette <i>idée en transferts</i> réels.</h3>
+        <p>
+          Human A(i)ds est techniquement prêt. Ce qui me manque, ce sont
+          deux choses qu'une ONG peut apporter&nbsp;:
+        </p>
+        <p style="margin-top: .5rem;">
+          <strong style="color: var(--cream);">1. L'aspect administratif&nbsp;:</strong>
+          convention de reversement, statut fiscal, conformité RGPD, audit
+          du processus. C'est ce qui débloque les premiers virements.
+        </p>
+        <p>
+          <strong style="color: var(--cream);">2. La maintenance opérationnelle&nbsp;:</strong>
+          choix et mise à jour des causes actives, validation des
+          métaphores d'impact, reporting public.
+        </p>
+        <p style="margin-top: .8rem;">
+          En échange, votre organisation reçoit <strong style="color: var(--cream);">100 %</strong>
+          des revenus pub générés par les utilisateurs qui vous choisissent.
+        </p>
+      </div>
+      <div style="text-align: center;">
+        <a href="mailto:hello@human-aids.org" class="btn">hello@human-aids.org →</a>
+        <p style="font-size: .82rem; color: rgba(255,255,255,.55); margin-top: .8rem;">Réponse personnelle, par moi, sous 48 h.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ─── FOOTER ─── -->
+<footer class="foot">
+  <div class="wrap">
+    <div class="cols">
+      <div class="brand">
+        <div class="logo" style="font-family:'Fraunces',serif; font-style: italic; font-size: 1.2rem; color: var(--cream);">Human A<b style="color: var(--saffron); font-style: normal;">(i)</b>ds</div>
+        <p>Chaque clic que vous faites change une vie. Une minute par jour en impact humanitaire mesurable.</p>
+      </div>
+      <div>
+        <h5>Découvrir</h5>
+        <ul>
+          <li><a href="manifeste.html">Manifeste</a></li>
+          <li><a href="comment-ca-marche.html">Comment ça marche</a></li>
+          <li><a href="ong-partenaires.html">ONG partenaires</a></li>
+          <li><a href="transparence.html">Transparence</a></li>
+        </ul>
+      </div>
+      <div>
+        <h5>Support</h5>
+        <ul>
+          <li><a href="faq.html">FAQ</a></li>
+          <li><a href="ong-partenaires.html#contact">Me contacter</a></li>
+          <li><a href="#">Mentions légales</a></li>
+        </ul>
+      </div>
+      <div>
+        <h5>Suivre</h5>
+        <ul>
+          <li><a href="#">GitHub</a></li>
+          <li><a href="#">LinkedIn</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="meta">
+      <div>© 2026 Human A(i)ds · Projet étudiant indépendant</div>
+      <div>Fait avec attention, par une personne.</div>
+    </div>
+  </div>
+</footer>
+
+<script src="site.js"></script>
+</body>
+</html>

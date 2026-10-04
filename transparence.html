@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Transparence — Human A(i)ds</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,400;0,9..144,500;0,9..144,700;1,9..144,300;1,9..144,400;1,9..144,700&family=DM+Sans:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="site.css">
+<style>
+  /* Dashboard layout */
+  .dash-hero { display: grid; grid-template-columns: 1.1fr 1fr; gap: 4rem; align-items: end; }
+  @media (max-width: 820px) { .dash-hero { grid-template-columns: 1fr; gap: 1.6rem; } }
+
+  /* Big live counter card */
+  .live-counter {
+    background: var(--brown); color: var(--cream);
+    border-radius: var(--r-card); padding: 2.5rem; position: relative; overflow: hidden;
+    border: 2px solid var(--brown);
+    box-shadow: 4px 5px 0 var(--terra);
+  }
+  .live-counter::before {
+    content: ''; position: absolute; top: -3rem; right: -3rem;
+    width: 220px; height: 220px; border-radius: 50%;
+    background: radial-gradient(circle, rgba(232,160,32,.45), transparent 60%);
+  }
+  .live-counter .eyebrow { color: var(--saffron); }
+  .live-counter .num {
+    font-family: 'Fraunces', serif; font-weight: 300;
+    font-size: clamp(3rem, 7vw, 5.6rem);
+    color: var(--saffron); letter-spacing: -0.02em; line-height: 1;
+    text-shadow: 3px 4px 0 rgba(0,0,0,.2);
+    position: relative;
+  }
+  .live-counter .sub { font-size: .92rem; color: rgba(255,255,255,.72); margin-top: .8rem; position: relative; }
+  .live-counter .live {
+    display: inline-flex; align-items: center; gap: .5rem;
+    background: rgba(232,160,32,.15); color: var(--saffron);
+    padding: .35rem .8rem; border-radius: 100px;
+    font-size: .72rem; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase;
+    margin-top: 1rem; position: relative;
+    border: 1px solid rgba(232,160,32,.3);
+  }
+  .live-counter .live::before {
+    content: ''; width: 8px; height: 8px; border-radius: 50%;
+    background: var(--saffron); box-shadow: 0 0 0 0 var(--saffron);
+    animation: pulse 1.8s infinite;
+  }
+  @keyframes pulse {
+    0% { box-shadow: 0 0 0 0 rgba(232,160,32,.7); }
+    70% { box-shadow: 0 0 0 12px rgba(232,160,32,0); }
+    100% { box-shadow: 0 0 0 0 rgba(232,160,32,0); }
+  }
+
+  /* Stat grid */
+  .stat-grid {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; margin-top: 2.5rem;
+  }
+  @media (max-width: 820px) { .stat-grid { grid-template-columns: 1fr 1fr; } }
+  .stat-card {
+    background: var(--card); border: 1.8px solid var(--brown);
+    border-radius: 14px; padding: 1.4rem; box-shadow: 2px 3px 0 var(--brown);
+  }
+  .stat-card .v { font-family: 'Fraunces', serif; font-size: 2.2rem; color: var(--brown); letter-spacing: -.02em; line-height: 1; }
+  .stat-card .v i { color: var(--terra); }
+  .stat-card .l { font-size: .72rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--mu); margin-top: .55rem; font-weight: 600; }
+  .stat-card .note { font-size: .82rem; color: var(--mu); margin-top: .35rem; }
+
+  /* Empty-state card */
+  .empty {
+    background: var(--card); border: 2px dashed var(--brown);
+    border-radius: var(--r-card); padding: 3rem; text-align: center;
+  }
+  .empty .glyph {
+    font-family: 'Fraunces', serif; font-size: 4rem; color: var(--saffron); line-height: 1;
+    margin-bottom: .6rem; opacity: .5;
+  }
+  .empty h3 { font-family: 'Fraunces', serif; font-style: italic; font-weight: 400; font-size: 1.5rem; color: var(--brown); }
+  .empty p { font-size: .98rem; color: var(--brownS); margin-top: .6rem; line-height: 1.6; max-width: 540px; margin-left: auto; margin-right: auto; }
+
+  /* Per-ONG breakdown — replaces the fake donut */
+  .ong-breakdown { display: flex; flex-direction: column; gap: 1rem; }
+  .ong-breakdown .row {
+    display: grid; grid-template-columns: 40px 1fr auto; gap: 1rem; align-items: center;
+    padding: 1rem 1.2rem; background: var(--card);
+    border: 1.5px solid var(--brown); border-radius: 12px;
+    box-shadow: 2px 3px 0 var(--brown);
+  }
+  .ong-breakdown .row .dot { width: 14px; height: 14px; border-radius: 4px; justify-self: center; }
+  .ong-breakdown .row .name { font-family: 'Fraunces', serif; font-weight: 700; font-size: 1.05rem; color: var(--brown); }
+  .ong-breakdown .row .name small { display: block; color: var(--mu); font-weight: 400; font-size: .78rem; font-family: 'DM Sans', sans-serif; margin-top: 2px; }
+  .ong-breakdown .row .v { font-family: 'Fraunces', serif; font-size: 1.3rem; color: var(--saffron); text-align: right; }
+  .ong-breakdown .row .v small { display: block; color: var(--mu); font-family: 'DM Sans', sans-serif; font-size: .72rem; font-weight: 400; margin-top: 2px; }
+
+  /* Receipt-style export box */
+  .receipt {
+    background: var(--card); border: 2px dashed var(--brown);
+    border-radius: 14px; padding: 1.6rem 1.8rem;
+    display: flex; justify-content: space-between; align-items: center; gap: 2rem; flex-wrap: wrap;
+  }
+  .receipt .left h4 { font-family: 'Fraunces', serif; font-style: italic; font-weight: 400; font-size: 1.3rem; }
+  .receipt .left p { font-size: .9rem; color: var(--mu); margin-top: .25rem; }
+</style>
+</head>
+<body>
+
+<!-- ─── NAV ─── -->
+<nav class="nav">
+  <a href="index.html" class="logo">Human A<b>(i)</b>ds</a>
+  <div class="nav-links">
+    <a href="manifeste.html">Manifeste</a>
+    <a href="comment-ca-marche.html">Comment ça marche</a>
+    <a href="ong-partenaires.html">ONG partenaires</a>
+    <a href="transparence.html" class="active">Transparence</a>
+    <a href="faq.html">FAQ</a>
+  </div>
+  <a href="index.html#download" class="npill">Télécharger</a>
+</nav>
+
+<!-- ─── HERO ─── -->
+<section class="page-hero">
+  <div class="wrap dash-hero">
+    <div>
+      <span class="eyebrow">Tableau de bord public</span>
+      <h1>Chaque euro. <i>En direct</i>.</h1>
+      <p class="lead mt-2">
+        Cette page est branchée en direct sur la base de données du
+        projet. Les chiffres affichés sont la vérité — pas une moyenne,
+        pas une projection. Aujourd'hui, ils sont à zéro&nbsp;: AdMob
+        n'est pas encore intégré et aucune convention de reversement ONG
+        n'est signée. Quand ça changera, ça apparaîtra ici à la seconde.
+      </p>
+    </div>
+
+    <div class="live-counter">
+      <span class="eyebrow">Reversé à ce jour</span>
+      <div class="num" data-ha-bind="total-euros">0,00 €</div>
+      <div class="sub">Cumulé sur toute la durée du projet — toutes ONG confondues.</div>
+      <div class="live">● Connecté à la base de données</div>
+    </div>
+  </div>
+
+  <div class="wrap stat-grid">
+    <div class="stat-card">
+      <div class="v"><i>100%</i></div>
+      <div class="l">Reversé aux ONG (net)</div>
+      <div class="note">Sur le revenu après prélèvement AdMob (~30 %).</div>
+    </div>
+    <div class="stat-card">
+      <div class="v"><i>0%</i></div>
+      <div class="l">Commission Human A(i)ds</div>
+      <div class="note">Pas de salaires à payer&nbsp;: projet bénévole.</div>
+    </div>
+    <div class="stat-card">
+      <div class="v"><i data-ha-bind="today-euros">0,00 €</i></div>
+      <div class="l">Reversé aujourd'hui</div>
+      <div class="note">Reset chaque jour à 00 h UTC.</div>
+    </div>
+    <div class="stat-card">
+      <div class="v"><i data-ha-bind="contributors-count">0</i></div>
+      <div class="l">Contributeurs uniques</div>
+      <div class="note">Comptes ayant généré au moins une pub.</div>
+    </div>
+  </div>
+</section>
+
+<div class="wrap"><div class="dash-divide"></div></div>
+
+<!-- ─── PER-ONG BREAKDOWN ─── -->
+<section class="s">
+  <div class="wrap">
+    <span class="eyebrow">Répartition par ONG</span>
+    <h2>Où va <i>chaque euro</i>.</h2>
+    <p class="lead mt-2">
+      Décomposition par ONG cible. Chaque ligne se remplit dès que la
+      première publicité est diffusée pour les utilisateurs ayant
+      sélectionné cette ONG.
+    </p>
+
+    <div class="ong-breakdown mt-4">
+      <div class="row">
+        <div class="dot" style="background: var(--terra);"></div>
+        <div class="name">PAM<small>Programme Alimentaire Mondial — alimentation</small></div>
+        <div class="v"><span data-ha-bind="ong:PAM:euros">0,00 €</span><small data-ha-bind="ong:PAM:units">0 rations</small></div>
+      </div>
+      <div class="row">
+        <div class="dot" style="background: var(--saffron);"></div>
+        <div class="name">UNICEF<small>Eau, vaccins, enfance</small></div>
+        <div class="v"><span data-ha-bind="ong:UNICEF:euros">0,00 €</span><small data-ha-bind="ong:UNICEF:units">0 L d'eau</small></div>
+      </div>
+      <div class="row">
+        <div class="dot" style="background: #D45050;"></div>
+        <div class="name">MSF<small>Médecins Sans Frontières</small></div>
+        <div class="v"><span data-ha-bind="ong:MSF:euros">0,00 €</span><small data-ha-bind="ong:MSF:units">0 consultations</small></div>
+      </div>
+      <div class="row">
+        <div class="dot" style="background: var(--green);"></div>
+        <div class="name">CICR<small>Croix-Rouge internationale</small></div>
+        <div class="v"><span data-ha-bind="ong:CICR:euros">0,00 €</span><small data-ha-bind="ong:CICR:units">0 messages</small></div>
+      </div>
+      <div class="row">
+        <div class="dot" style="background: var(--brownS);"></div>
+        <div class="name">HCR<small>Réfugiés & déplacés</small></div>
+        <div class="v"><span data-ha-bind="ong:HCR:euros">0,00 €</span><small data-ha-bind="ong:HCR:units">0 abris</small></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ─── PUBLIC LEDGER — empty state for now ─── -->
+<section class="s">
+  <div class="wrap">
+    <div style="display: flex; justify-content: space-between; align-items: end; flex-wrap: wrap; gap: 1rem; margin-bottom: 1.6rem;">
+      <div>
+        <span class="eyebrow">Registre des virements</span>
+        <h2>Les <i>versements aux ONG</i>.</h2>
+      </div>
+    </div>
+
+    <div class="empty">
+      <div class="glyph">∅</div>
+      <h3>Aucun virement à ce jour.</h3>
+      <p>
+        Le registre des virements aux ONG sera affiché ici, ligne par ligne,
+        avec une référence bancaire publique pour chaque transaction
+        (au format <code style="font-family:'JetBrains Mono', monospace; background: var(--sand); padding: 1px 6px; border-radius: 4px;">HA-AAAA-WNN-XXX</code>). Pour qu'un premier virement
+        puisse avoir lieu, deux choses doivent arriver&nbsp;:
+        l'intégration d'AdMob côté app, et la signature d'une convention
+        de reversement avec au moins une des ONG cibles.
+      </p>
+      <p style="margin-top: 1rem;">
+        <a href="ong-partenaires.html#contact" style="color: var(--terra); font-weight: 600;">Vous travaillez dans une ONG humanitaire ?</a>
+      </p>
+    </div>
+  </div>
+</section>
+
+<!-- ─── PROCESSUS & GARANTIES ─── -->
+<section class="s">
+  <div class="wrap">
+    <span class="eyebrow">Comment ça fonctionnera</span>
+    <h2>Le <i>processus</i> de reversement.</h2>
+    <p class="lead mt-2">
+      Tant qu'aucun virement n'a eu lieu, voici l'engagement&nbsp;: voilà
+      comment ça se passera quand ça décollera, sans surprise.
+    </p>
+
+    <div class="ong-breakdown mt-4">
+      <div class="row" style="grid-template-columns: 40px 1fr;">
+        <div class="dot" style="background: var(--terra);"></div>
+        <div>
+          <div style="font-family: 'Fraunces', serif; font-size: 1.05rem; font-weight: 700; color: var(--brown);">Chaque publicité vue est enregistrée individuellement</div>
+          <div style="font-size: .92rem; color: var(--brownS); margin-top: 4px; line-height: 1.55;">
+            Une ligne en base de données par impression, avec l'ONG associée, le type de pub (bannière ou rewarded), et le montant en millicents (1/1000 de centime, pour gérer les CPM AdMob exactement).
+          </div>
+        </div>
+      </div>
+      <div class="row" style="grid-template-columns: 40px 1fr;">
+        <div class="dot" style="background: var(--saffron);"></div>
+        <div>
+          <div style="font-family: 'Fraunces', serif; font-size: 1.05rem; font-weight: 700; color: var(--brown);">Agrégation mensuelle, virement bancaire séparé par ONG</div>
+          <div style="font-size: .92rem; color: var(--brownS); margin-top: 4px; line-height: 1.55;">
+            Une fois par mois, on totalise les contributions par ONG, on déduit les frais bancaires de virement international, et on transfère. Chaque virement aura un identifiant public visible sur cette page.
+          </div>
+        </div>
+      </div>
+      <div class="row" style="grid-template-columns: 40px 1fr;">
+        <div class="dot" style="background: var(--brownS);"></div>
+        <div>
+          <div style="font-family: 'Fraunces', serif; font-size: 1.05rem; font-weight: 700; color: var(--brown);">Pas de commission Human A(i)ds, pas de fonds bloqués</div>
+          <div style="font-size: .92rem; color: var(--brownS); margin-top: 4px; line-height: 1.55;">
+            Tant que le projet est porté par une personne seule, sur du temps libre, sans salaires — il n'y a rien à retenir. 100 % du revenu net AdMob va à l'ONG choisie par l'utilisateur.
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ─── EXPORT / API ─── -->
+<section class="s">
+  <div class="wrap">
+    <div class="receipt">
+      <div class="left">
+        <h4>API publique en lecture seule</h4>
+        <p>L'endpoint <code style="font-family:'JetBrains Mono', monospace; background: var(--sand); padding: 1px 6px; border-radius: 4px;">GET /api/public/community-stats</code> retourne le JSON exact qui alimente cette page. Pas d'authentification, libre d'utilisation pour la presse ou la recherche.</p>
+      </div>
+      <div class="row gap-sm">
+        <a href="http://localhost:5100/scalar/v1" class="btn ghost" target="_blank">Documentation API ↗</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ─── FOOTER ─── -->
+<footer class="foot">
+  <div class="wrap">
+    <div class="cols">
+      <div class="brand">
+        <div class="logo" style="font-family:'Fraunces',serif; font-style: italic; font-size: 1.2rem; color: var(--cream);">Human A<b style="color: var(--saffron); font-style: normal;">(i)</b>ds</div>
+        <p>Chaque clic que vous faites change une vie. Une minute par jour en impact humanitaire mesurable.</p>
+      </div>
+      <div>
+        <h5>Découvrir</h5>
+        <ul>
+          <li><a href="manifeste.html">Manifeste</a></li>
+          <li><a href="comment-ca-marche.html">Comment ça marche</a></li>
+          <li><a href="ong-partenaires.html">ONG partenaires</a></li>
+          <li><a href="transparence.html">Transparence</a></li>
+        </ul>
+      </div>
+      <div>
+        <h5>Support</h5>
+        <ul>
+          <li><a href="faq.html">FAQ</a></li>
+          <li><a href="ong-partenaires.html#contact">Me contacter</a></li>
+          <li><a href="#">Mentions légales</a></li>
+        </ul>
+      </div>
+      <div>
+        <h5>Suivre</h5>
+        <ul>
+          <li><a href="#">GitHub</a></li>
+          <li><a href="#">LinkedIn</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="meta">
+      <div>© 2026 Human A(i)ds · Projet étudiant indépendant</div>
+      <div>Fait avec attention, par une personne.</div>
+    </div>
+  </div>
+</footer>
+
+<script src="site.js"></script>
+</body>
+</html>

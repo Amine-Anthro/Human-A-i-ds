@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Manifeste — Human A(i)ds</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,400;0,9..144,500;0,9..144,700;1,9..144,300;1,9..144,400;1,9..144,700&family=DM+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="site.css">
+<style>
+  /* Manifeste-specific tweaks */
+  .manifesto-intro { display: grid; grid-template-columns: 1.3fr .9fr; gap: 4rem; align-items: end; }
+  @media (max-width: 820px) { .manifesto-intro { grid-template-columns: 1fr; gap: 2rem; } }
+  .credo {
+    font-family: 'Fraunces', serif; font-style: italic; font-weight: 300;
+    font-size: clamp(2.2rem, 4.4vw, 3.8rem); line-height: 1.18;
+    color: var(--brown); letter-spacing: -0.02em;
+    max-width: 16ch; text-wrap: balance;
+  }
+  .credo b { font-style: normal; color: var(--terra); font-weight: 400; }
+
+  /* Body — long-form story in two columns */
+  .story {
+    columns: 2; column-gap: 3rem;
+    max-width: 900px; margin: 0 auto;
+    font-size: 1.04rem; color: var(--brownS); line-height: 1.75;
+  }
+  .story p { margin-bottom: 1.05rem; break-inside: avoid; }
+  .story p::first-letter {
+    font-family: 'Fraunces', serif; font-weight: 400; font-size: 3.4rem;
+    float: left; line-height: 0.95; padding: .35rem .55rem 0 0;
+    color: var(--terra);
+  }
+  .story p + p::first-letter { all: revert; }
+  @media (max-width: 720px) { .story { columns: 1; } }
+
+  /* Belief grid */
+  .beliefs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.5rem; margin-top: 2.5rem; }
+  @media (max-width: 820px) { .beliefs { grid-template-columns: 1fr; } }
+  .belief h3 {
+    font-family: 'Fraunces', serif; font-style: italic; font-weight: 400;
+    font-size: 1.6rem; color: var(--brown); margin-bottom: .8rem;
+  }
+  .belief h3 .num {
+    display: inline-block; font-style: normal; color: var(--terra);
+    font-size: 1.1rem; vertical-align: top; margin-right: .35rem;
+  }
+  .belief p { font-size: .98rem; color: var(--brownS); line-height: 1.65; }
+
+  /* Founder (solo) */
+  .founder-solo {
+    display: grid; grid-template-columns: 96px 1fr; gap: 1.5rem; align-items: start;
+    max-width: 600px;
+  }
+  .founder-solo .avatar {
+    width: 96px; height: 96px; border-radius: 50%;
+    background: var(--terra); color: var(--cream);
+    border: 2.5px solid var(--brown);
+    box-shadow: 3px 4px 0 var(--brown);
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Fraunces', serif; font-weight: 700;
+    font-size: 2.2rem;
+  }
+  .founder-solo .name { font-family: 'Fraunces', serif; font-size: 1.5rem; font-weight: 400; }
+  .founder-solo .role { font-size: .82rem; color: var(--mu); letter-spacing: 0.05em; margin-top: .15rem; }
+  .founder-solo .bio { font-size: .98rem; color: var(--brownS); margin-top: .8rem; line-height: 1.65; }
+
+  /* Timeline */
+  .timeline { position: relative; padding-left: 2rem; }
+  .timeline::before {
+    content: ''; position: absolute; left: 6px; top: 8px; bottom: 8px;
+    width: 1.5px; background-image: linear-gradient(180deg, var(--terra) 50%, transparent 50%);
+    background-size: 1.5px 8px;
+  }
+  .tl-row { position: relative; padding-bottom: 2rem; }
+  .tl-row::before {
+    content: ''; position: absolute; left: -2rem; top: 4px;
+    width: 14px; height: 14px; border-radius: 50%;
+    background: var(--saffron); border: 2px solid var(--brown);
+    box-shadow: 1.5px 2px 0 var(--brown);
+  }
+  .tl-row .year { font-family: 'Fraunces', serif; font-size: 1.4rem; color: var(--terra); font-style: italic; }
+  .tl-row .title { font-weight: 500; margin-top: .15rem; }
+  .tl-row .desc { font-size: .92rem; color: var(--mu); margin-top: .2rem; line-height: 1.55; }
+
+  /* Pull-quote */
+  .pull {
+    background: var(--cream); border: 2px dashed var(--terra);
+    border-radius: var(--r-card); padding: 2.5rem 2.5rem;
+    font-family: 'Fraunces', serif; font-style: italic; font-weight: 300;
+    font-size: clamp(1.5rem, 2.6vw, 2.2rem); line-height: 1.35;
+    color: var(--brown); letter-spacing: -0.01em;
+    position: relative; text-wrap: balance;
+  }
+  .pull::before {
+    content: '"'; position: absolute; top: -.4em; left: .3em;
+    font-size: 6rem; color: var(--terra); opacity: .25; line-height: 1;
+  }
+  .pull cite { display: block; margin-top: 1.2rem; font-size: .85rem; font-style: normal; color: var(--mu); letter-spacing: 0.08em; text-transform: uppercase; }
+
+  /* CTA */
+  .cta-band {
+    background: var(--brown); color: var(--cream);
+    border-radius: 24px; padding: 4rem 3rem;
+    text-align: center; position: relative; overflow: hidden;
+  }
+  .cta-band::before {
+    content: '€'; position: absolute; top: -3rem; right: -1rem;
+    font-family: 'Fraunces', serif; font-size: 14rem; color: var(--saffron);
+    opacity: .12; line-height: 1;
+  }
+  .cta-band h2 { color: var(--cream); position: relative; }
+  .cta-band h2 i { color: var(--saffron); }
+  .cta-band p { color: rgba(255,255,255,.75); margin: 1rem auto 1.6rem; max-width: 540px; position: relative; }
+  .cta-band .btn { position: relative; background: var(--saffron); color: var(--brown); border-color: var(--saffron); box-shadow: 3px 4px 0 rgba(232,160,32,.4); }
+</style>
+</head>
+<body>
+
+<!-- ─── NAV ─── -->
+<nav class="nav">
+  <a href="index.html" class="logo">Human A<b>(i)</b>ds</a>
+  <div class="nav-links">
+    <a href="manifeste.html" class="active">Manifeste</a>
+    <a href="comment-ca-marche.html">Comment ça marche</a>
+    <a href="ong-partenaires.html">ONG partenaires</a>
+    <a href="transparence.html">Transparence</a>
+    <a href="faq.html">FAQ</a>
+  </div>
+  <a href="#download" class="npill">Télécharger</a>
+</nav>
+
+<!-- ─── HERO ─── -->
+<section class="page-hero">
+  <div class="wrap manifesto-intro">
+    <div>
+      <span class="eyebrow">Notre manifeste</span>
+      <h1>Se sentir impuissant face aux atrocités, et <i>refuser que ça reste comme ça</i>.</h1>
+    </div>
+    <div>
+      <p class="lead">
+        Human A(i)ds est née d'un sentiment très simple — celui d'un étudiant
+        qui regarde le monde brûler et qui se demande si une minute par
+        jour, multipliée des millions de fois, peut faire quelque chose.
+      </p>
+    </div>
+  </div>
+</section>
+
+<div class="wrap"><div class="dash-divide"></div></div>
+
+<!-- ─── CREDO + STORY ─── -->
+<section class="s">
+  <div class="wrap" style="display:grid; grid-template-columns: 1fr 1.4fr; gap: 4rem;">
+    <div>
+      <span class="eyebrow">Notre credo</span>
+      <div class="credo">
+        Tu <b>joues</b>.<br>
+        Elle <b>agit</b>.<br>
+        Et la <b>vie</b><br>
+        de quelqu'un<br>
+        <b>change</b>.
+      </div>
+    </div>
+    <div class="story">
+      <p>
+        Je m'appelle Amine. Je suis étudiant en informatique, en
+        développement d'applications. Comme beaucoup, je regarde ce qui se
+        passe sur Terre — Gaza, Yémen, Soudan, Corne de l'Afrique, Ukraine —
+        et je ressens cette chose désagréable, sourde&nbsp;: l'impuissance.
+        On n'est pas tous médecins, ni journalistes, ni capables d'aller sur
+        le terrain. Et étudiant, on n'a pas non plus de quoi faire des dons
+        qui changent quelque chose.
+      </p>
+      <p>
+        Pendant longtemps j'ai cru que c'était une équation insoluble&nbsp;:
+        pour aider, il faudrait soit du temps qu'on n'a pas, soit de
+        l'argent qu'on n'a pas. Mais je passe déjà du temps sur mon
+        téléphone. À apprendre, à m'informer, à me distraire. Ce temps-là
+        a une valeur — il est juste vendu à des plateformes qui n'en font
+        rien d'autre que du chiffre d'affaires publicitaire.
+      </p>
+      <p>
+        Et si on le déplaçait&nbsp;? Si, au lieu de scroller, je passais
+        ces cinq minutes à répondre à des quiz, à m'entraîner avec un
+        Wordle, à exercer ma mémoire — pendant que les pubs qui s'affichent
+        financent, à la place, des rations alimentaires, des litres d'eau,
+        des consultations médicales&nbsp;? Pas un don. Un transfert.
+        Mécanique. Quotidien. Mesurable.
+      </p>
+      <p>
+        Human A(i)ds, c'est ça. Une minute de stimulation intellectuelle
+        par jour, multipliée par autant de personnes qui veulent faire
+        quelque chose sans avoir à choisir entre payer son loyer et aider.
+        C'est petit pour chacun. Cumulé, c'est réel.
+      </p>
+    </div>
+  </div>
+</section>
+
+<!-- ─── BELIEFS ─── -->
+<section class="s">
+  <div class="wrap">
+    <span class="eyebrow">Trois convictions</span>
+    <h2>Ce en quoi je <i>crois</i>.</h2>
+
+    <div class="beliefs">
+      <div class="card belief">
+        <h3><span class="num">01 —</span>L'impuissance n'est<br>pas une fatalité.</h3>
+        <p>
+          On peut être étudiant, fauché, débordé, et quand même participer
+          à quelque chose. La condition, c'est que l'effort demandé soit
+          compatible avec une vraie vie — pas un geste héroïque, juste
+          une habitude.
+        </p>
+      </div>
+      <div class="card cream belief">
+        <h3><span class="num">02 —</span>L'attention a<br>une valeur réelle.</h3>
+        <p>
+          Le temps qu'on passe sur un écran est de l'argent. Aujourd'hui
+          il part chez Meta, Google, TikTok. Demain — pourquoi pas — chez
+          le PAM, MSF, l'UNICEF. Il suffit de déplacer le tuyau.
+        </p>
+      </div>
+      <div class="card belief">
+        <h3><span class="num">03 —</span>La transparence<br>est non-négociable.</h3>
+        <p>
+          Chaque euro est traçable, chaque reversement public. Tant que
+          c'est moi qui code seul, vous saurez exactement ce qui se
+          passe — y compris quand c'est zéro.
+        </p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ─── PULL QUOTE ─── -->
+<section class="s">
+  <div class="wrap narrow">
+    <div class="pull">
+      Une minute par jour, prise par millions, c'est un repas, un litre
+      d'eau, une consultation. Ce n'est pas symbolique. C'est <i>petit</i>,
+      mais c'est <i>vrai</i>.
+      <cite>— Amine, fondateur</cite>
+    </div>
+  </div>
+</section>
+
+<!-- ─── FOUNDER (SOLO) ─── -->
+<section class="s">
+  <div class="wrap">
+    <span class="eyebrow">Qui est derrière</span>
+    <h2>Une personne, <i>pour l'instant</i>.</h2>
+    <p class="lead mt-2">
+      Human A(i)ds est un projet personnel, conçu et développé en solo,
+      sans financement externe. C'est un parti pris&nbsp;: tant qu'on
+      reste petit, on garde l'agilité et la transparence d'un projet
+      étudiant. Quand on grandira, on le fera avec des partenaires
+      identifiés — pas avec des VC.
+    </p>
+
+    <div class="founder-solo mt-4">
+      <div class="avatar">A</div>
+      <div>
+        <div class="name">Amine</div>
+        <div class="role">FONDATEUR · DÉV · DESIGN · TOUT LE RESTE</div>
+        <div class="bio">
+          Étudiant en informatique / dév d'applications. Code l'app
+          mobile, le backend, le site, et l'animation que vous voyez sur
+          la home. Cherche activement à collaborer avec des ONG sur les
+          aspects administratifs (conventions de reversement,
+          conformité) et opérationnels (maintenance, support) — si vous
+          travaillez dans une ONG humanitaire, <a href="ong-partenaires.html#contact" style="color: var(--terra); font-weight: 600;">parlons-en</a>.
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ─── TIMELINE ─── -->
+<section class="s">
+  <div class="wrap" style="display:grid; grid-template-columns: 1fr 1.3fr; gap: 4rem; align-items: start;">
+    <div>
+      <span class="eyebrow">Où on en est</span>
+      <h2>Honnêtement, <i>au début</i>.</h2>
+      <p class="lead mt-2">
+        Pas de stats inventées, pas de chiffres gonflés. Voici la vérité
+        sur l'état actuel du projet.
+      </p>
+    </div>
+
+    <div class="timeline">
+      <div class="tl-row">
+        <div class="year">2026 — printemps</div>
+        <div class="title">Conception</div>
+        <div class="desc">Première idée, premiers wireframes. Choix de la stack&nbsp;: .NET Core + PostgreSQL pour le backend, React Native (Expo) pour l'app mobile, HTML statique pour le site.</div>
+      </div>
+      <div class="tl-row">
+        <div class="year">2026 — été</div>
+        <div class="title">Développement</div>
+        <div class="desc">L'app, le backend, et le site sont construits. Quiz quotidien, choix d'ONG, métaphores d'impact concrètes (rations, litres d'eau, consultations).</div>
+      </div>
+      <div class="tl-row">
+        <div class="year">Aujourd'hui</div>
+        <div class="title">MVP en test</div>
+        <div class="desc">L'application fonctionne. AdMob pas encore intégré — donc&nbsp;: <strong style="color: var(--terra);">0 € reversé pour le moment</strong>. C'est la prochaine étape, après validation du produit.</div>
+      </div>
+      <div class="tl-row">
+        <div class="year">Prochaine étape</div>
+        <div class="title">Partenariats ONG</div>
+        <div class="desc">Trouver une ou deux ONG qui acceptent de recevoir les premiers reversements et de m'aider sur l'administratif. Sans ça, le projet ne peut pas réellement décoller.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ─── CTA ─── -->
+<section class="s">
+  <div class="wrap">
+    <div class="cta-band">
+      <span class="eyebrow" style="color: var(--saffron);">Soutenir le projet</span>
+      <h2>Le plus utile que tu puisses faire <i>aujourd'hui</i> ?</h2>
+      <p>Télécharge l'app et joue. Plus on est nombreux à tester, plus c'est facile de convaincre une ONG de signer.</p>
+      <a href="index.html#download" class="btn">Télécharger Human A(i)ds →</a>
+    </div>
+  </div>
+</section>
+
+<!-- ─── FOOTER ─── -->
+<footer class="foot">
+  <div class="wrap">
+    <div class="cols">
+      <div class="brand">
+        <div class="logo" style="font-family:'Fraunces',serif; font-style: italic; font-size: 1.2rem; color: var(--cream);">Human A<b style="color: var(--saffron); font-style: normal;">(i)</b>ds</div>
+        <p>Chaque clic que vous faites change une vie. Une minute par jour en impact humanitaire mesurable.</p>
+      </div>
+      <div>
+        <h5>Découvrir</h5>
+        <ul>
+          <li><a href="manifeste.html">Manifeste</a></li>
+          <li><a href="comment-ca-marche.html">Comment ça marche</a></li>
+          <li><a href="ong-partenaires.html">ONG partenaires</a></li>
+          <li><a href="transparence.html">Transparence</a></li>
+        </ul>
+      </div>
+      <div>
+        <h5>Support</h5>
+        <ul>
+          <li><a href="faq.html">FAQ</a></li>
+          <li><a href="ong-partenaires.html#contact">Me contacter</a></li>
+          <li><a href="#">Mentions légales</a></li>
+        </ul>
+      </div>
+      <div>
+        <h5>Suivre</h5>
+        <ul>
+          <li><a href="#">GitHub</a></li>
+          <li><a href="#">LinkedIn</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="meta">
+      <div>© 2026 Human A(i)ds · Projet étudiant indépendant</div>
+      <div>Fait avec attention, par une personne.</div>
+    </div>
+  </div>
+</footer>
+
+<script src="site.js"></script>
+</body>
+</html>

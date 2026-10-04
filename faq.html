@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FAQ — Human A(i)ds</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,400;0,9..144,500;0,9..144,700;1,9..144,300;1,9..144,400;1,9..144,700&family=DM+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="site.css">
+<style>
+  /* Layout: sticky sidebar of categories + main column of Q/A */
+  .faq-layout { display: grid; grid-template-columns: 220px 1fr; gap: 4rem; align-items: start; }
+  @media (max-width: 820px) { .faq-layout { grid-template-columns: 1fr; gap: 1.6rem; } .faq-side { position: static !important; } }
+
+  .faq-side {
+    position: sticky; top: 6rem;
+    background: var(--card); border: 2px solid var(--brown);
+    border-radius: var(--r-card); box-shadow: var(--shadow-hand);
+    padding: 1.4rem;
+  }
+  .faq-side h4 { font-family: 'Fraunces', serif; font-style: italic; font-weight: 400; font-size: 1rem; color: var(--mu); margin-bottom: .9rem; }
+  .faq-side ul { list-style: none; display: flex; flex-direction: column; gap: .35rem; }
+  .faq-side a {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: .55rem .7rem; border-radius: 8px;
+    font-size: .92rem; color: var(--brownS); text-decoration: none;
+    transition: background .15s, color .15s;
+  }
+  .faq-side a:hover { background: var(--sand); color: var(--brown); }
+  .faq-side a.on { background: var(--terra); color: var(--cream); font-weight: 600; }
+  .faq-side a small { color: inherit; opacity: .65; font-size: .78rem; font-family: 'JetBrains Mono', monospace; }
+
+  /* Category block */
+  .cat { margin-bottom: 3.5rem; scroll-margin-top: 6rem; }
+  .cat .cat-head { display: flex; align-items: baseline; gap: 1rem; margin-bottom: 1.4rem; }
+  .cat .cat-head h2 { font-family: 'Fraunces', serif; font-weight: 400; font-size: 2rem; }
+  .cat .cat-head h2 i { color: var(--terra); }
+  .cat .cat-head .count { font-size: .78rem; color: var(--mu); letter-spacing: 0.1em; text-transform: uppercase; }
+
+  /* Q/A accordion (HTML <details>) */
+  .qa { display: flex; flex-direction: column; gap: .8rem; }
+  details.q {
+    background: var(--card); border: 1.8px solid var(--brown);
+    border-radius: 14px; box-shadow: 2px 3px 0 var(--brown);
+    transition: box-shadow .2s;
+  }
+  details.q[open] { background: var(--cream); box-shadow: 3px 4px 0 var(--terra); border-color: var(--terra); }
+  details.q summary {
+    list-style: none; cursor: pointer;
+    padding: 1.1rem 1.4rem; display: flex; justify-content: space-between; align-items: center; gap: 1rem;
+    font-family: 'Fraunces', serif; font-size: 1.15rem; color: var(--brown);
+    line-height: 1.35;
+  }
+  details.q summary::-webkit-details-marker { display: none; }
+  details.q summary::after {
+    content: '+'; color: var(--terra); font-size: 1.7rem; font-weight: 300; line-height: 1;
+    transition: transform .25s ease;
+    width: 28px; height: 28px; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+  }
+  details.q[open] summary::after { transform: rotate(45deg); }
+  details.q .answer {
+    padding: 0 1.4rem 1.4rem;
+    font-size: .98rem; color: var(--brownS); line-height: 1.7;
+    border-top: 1.2px dashed rgba(44,26,14,.15);
+    margin-top: -.2rem; padding-top: 1.2rem;
+  }
+  details.q .answer p + p { margin-top: .8rem; }
+  details.q .answer strong { color: var(--brown); }
+  details.q .answer a { color: var(--terra); font-weight: 600; }
+
+  /* Search bar */
+  .faq-search {
+    background: var(--card); border: 2px solid var(--brown);
+    border-radius: var(--r-pill); box-shadow: var(--shadow-hand);
+    display: flex; align-items: center; gap: .8rem;
+    padding: .8rem 1.4rem; margin-top: 2rem; max-width: 540px;
+  }
+  .faq-search input {
+    flex: 1; border: none; outline: none; background: transparent;
+    font-family: inherit; font-size: 1rem; color: var(--brown);
+  }
+  .faq-search input::placeholder { color: var(--mu); }
+  .faq-search .ico { color: var(--terra); font-size: 1.1rem; }
+  .faq-search .kbd { font-family: 'JetBrains Mono', monospace; font-size: .72rem; padding: .2rem .5rem; background: var(--sand); border: 1px solid rgba(44,26,14,.15); border-radius: 4px; color: var(--mu); }
+
+  /* Contact band */
+  .contact-band {
+    background: var(--cream); border: 2px dashed var(--terra);
+    border-radius: var(--r-card); padding: 2.5rem;
+    display: grid; grid-template-columns: 1fr auto; gap: 2rem; align-items: center;
+  }
+  @media (max-width: 720px) { .contact-band { grid-template-columns: 1fr; } }
+  .contact-band h3 { font-family: 'Fraunces', serif; font-style: italic; font-weight: 400; font-size: 1.8rem; }
+  .contact-band p { color: var(--brownS); margin-top: .4rem; }
+</style>
+</head>
+<body>
+
+<!-- ─── NAV ─── -->
+<nav class="nav">
+  <a href="index.html" class="logo">Human A<b>(i)</b>ds</a>
+  <div class="nav-links">
+    <a href="manifeste.html">Manifeste</a>
+    <a href="comment-ca-marche.html">Comment ça marche</a>
+    <a href="ong-partenaires.html">ONG partenaires</a>
+    <a href="transparence.html">Transparence</a>
+    <a href="faq.html" class="active">FAQ</a>
+  </div>
+  <a href="index.html#download" class="npill">Télécharger</a>
+</nav>
+
+<!-- ─── HERO ─── -->
+<section class="page-hero">
+  <div class="wrap" style="display: grid; grid-template-columns: 1.2fr 1fr; gap: 4rem; align-items: end;">
+    <div>
+      <span class="eyebrow">Questions fréquentes</span>
+      <h1>Tout ce qu'on me <i>demande</i>.</h1>
+      <p class="lead mt-2">
+        Les questions que je reçois le plus, regroupées par thème.
+        Si la vôtre n'y est pas, écrivez-moi — je réponds personnellement,
+        et je l'ajoute ici si elle peut servir à d'autres.
+      </p>
+
+      <div class="faq-search">
+        <span class="ico">⌕</span>
+        <input type="text" placeholder="Chercher une question…" />
+        <span class="kbd">⌘ K</span>
+      </div>
+    </div>
+    <div style="text-align: right;">
+      <div style="font-family: 'Fraunces', serif; font-style: italic; font-weight: 300; font-size: clamp(2rem, 4vw, 3.4rem); color: var(--mu); line-height: 1.15; max-width: 16ch; margin-left: auto;">
+        « Mieux vaut une réponse honnête qu'<i style="color: var(--terra);">une promesse marketing</i>. »
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="wrap"><div class="dash-divide"></div></div>
+
+<!-- ─── MAIN ─── -->
+<section class="s">
+  <div class="wrap">
+    <div class="faq-layout">
+
+      <!-- Sidebar nav -->
+      <aside class="faq-side">
+        <h4>Par catégorie</h4>
+        <ul>
+          <li><a href="#general" class="on">L'application <small>5</small></a></li>
+          <li><a href="#argent">L'argent <small>5</small></a></li>
+          <li><a href="#ong">Les ONG <small>4</small></a></li>
+          <li><a href="#projet">Le projet <small>4</small></a></li>
+          <li><a href="#donnees">Données & vie privée <small>3</small></a></li>
+        </ul>
+      </aside>
+
+      <!-- Q/A columns -->
+      <div>
+
+        <!-- L'APPLICATION -->
+        <div class="cat" id="general">
+          <div class="cat-head"><h2>L'<i>application</i>.</h2><span class="count">5 questions</span></div>
+          <div class="qa">
+            <details class="q" open>
+              <summary>Est-ce que Human A(i)ds est vraiment gratuit&nbsp;?</summary>
+              <div class="answer">
+                <p>Oui, à 100 %. Aucun abonnement, aucun achat intégré, aucune option payante. L'application est financée par les revenus publicitaires affichés pendant les défis — ces revenus sont reversés aux ONG choisies par les utilisateurs.</p>
+                <p>Le projet est développé en solo, sans financement externe. Tant qu'il reste de cette taille, son coût d'hébergement est marginal et je l'assume sur mes fonds personnels.</p>
+              </div>
+            </details>
+            <details class="q">
+              <summary>Combien de temps faut-il jouer par jour&nbsp;?</summary>
+              <div class="answer">
+                <p>Une minute, en théorie. En pratique, on vise une session de <strong>3 à 5 minutes</strong> — c'est ce qu'il faut pour faire un quiz, ou un Wordle, ou un memory du jour. L'idée n'est pas de te capter, c'est l'inverse&nbsp;: que tu en sortes vite.</p>
+              </div>
+            </details>
+            <details class="q">
+              <summary>Quels défis y a-t-il, exactement&nbsp;?</summary>
+              <div class="answer">
+                <p>Trois pour l'instant, renouvelés chaque jour&nbsp;: un <strong>quiz</strong> sur les thèmes que tu choisis (géo, histoire, sciences, climat, etc.), un <strong>Wordle</strong> en français, et un jeu de <strong>memory</strong>. Tous adaptés à un format mobile court.</p>
+              </div>
+            </details>
+            <details class="q">
+              <summary>Sur quels appareils&nbsp;?</summary>
+              <div class="answer">
+                <p>L'app est faite avec Expo / React Native, donc compatible iOS et Android. Pour l'instant elle tourne en bêta privée — pas encore sur les stores. Une version web existe pour la prévisualiser dans un navigateur.</p>
+              </div>
+            </details>
+            <details class="q">
+              <summary>Y a-t-il un système de récompenses pour moi&nbsp;?</summary>
+              <div class="answer">
+                <p>Pas de cashback ni de points convertibles. Le seul "score" qui te suit, c'est ton <strong>impact cumulé</strong> — combien de litres d'eau, de rations, de consultations tu as déclenchées, selon l'ONG choisie. C'est affiché dans ton profil.</p>
+              </div>
+            </details>
+          </div>
+        </div>
+
+        <!-- L'ARGENT -->
+        <div class="cat" id="argent">
+          <div class="cat-head"><h2>L'<i>argent</i>.</h2><span class="count">5 questions</span></div>
+          <div class="qa">
+            <details class="q">
+              <summary>Combien d'argent est reversé en ce moment&nbsp;?</summary>
+              <div class="answer">
+                <p><strong>Zéro euro à la date d'aujourd'hui.</strong> La régie publicitaire (AdMob) n'est pas encore intégrée — c'est la prochaine étape technique. Tant que ce n'est pas le cas, tous les compteurs du site affichent 0. Je préfère afficher la vérité plutôt qu'un chiffre cosmétique.</p>
+                <p>La page <a href="transparence.html">Transparence</a> est branchée en direct sur la base de données du projet&nbsp;: ce que tu y vois est réel, en temps réel.</p>
+              </div>
+            </details>
+            <details class="q">
+              <summary>Combien rapportera un clic, une fois AdMob branché&nbsp;?</summary>
+              <div class="answer">
+                <p>Les CPM AdMob varient beaucoup selon le format et la zone géographique. Estimation prudente&nbsp;: <strong>0,001 à 0,005 € par publicité vue</strong>, après prélèvement de Google. Sur une session de 5 questions, cela représente quelques fractions de centime — petit individuellement, significatif à grande échelle.</p>
+              </div>
+            </details>
+            <details class="q">
+              <summary>Quel pourcentage ira vraiment à l'ONG&nbsp;?</summary>
+              <div class="answer">
+                <p>L'engagement est <strong>100 % des revenus nets reversés</strong>, après les frais incompressibles imposés par Google (~30 %) et les frais bancaires de virement. Je ne prélève aucune commission de fonctionnement. Tant que le projet est solo, c'est techniquement réaliste.</p>
+                <p>Quand AdMob sera branché, le détail comptable apparaîtra sur la page <a href="transparence.html">Transparence</a>.</p>
+              </div>
+            </details>
+            <details class="q">
+              <summary>Est-ce que mes contributions sont déductibles des impôts&nbsp;?</summary>
+              <div class="answer">
+                <p>Non. Tu ne donnes pas d'argent — c'est l'annonceur qui paye, via la pub que tu regardes. Tu n'as donc pas de reçu fiscal personnel.</p>
+              </div>
+            </details>
+            <details class="q">
+              <summary>Est-ce vraiment plus efficace qu'un don direct&nbsp;?</summary>
+              <div class="answer">
+                <p>Non, et ce n'est pas le but. Un don direct de 10 € arrive (presque) à 100 % à l'ONG. Human A(i)ds ne remplace pas ça — l'idée est de <strong>capter une valeur</strong> (ton attention publicitaire) qui partirait sinon chez Meta, Google ou TikTok. C'est un complément, pour les gens qui ne peuvent pas donner directement.</p>
+              </div>
+            </details>
+          </div>
+        </div>
+
+        <!-- LES ONG -->
+        <div class="cat" id="ong">
+          <div class="cat-head"><h2>Les <i>ONG</i>.</h2><span class="count">4 questions</span></div>
+          <div class="qa">
+            <details class="q">
+              <summary>Quelles ONG sont partenaires&nbsp;?</summary>
+              <div class="answer">
+                <p>Les ONG affichées dans l'app (PAM, UNICEF, MSF, CICR, HCR) sont pour l'instant des <strong>cibles de partenariat</strong>, pas des partenaires signés. C'est important d'être transparent là-dessus.</p>
+                <p>Tant qu'aucune convention de reversement n'est en place, les chiffres affichés restent à 0 et aucun virement n'est effectué. Je cherche activement à signer avec au moins une de ces ONG avant le lancement public.</p>
+              </div>
+            </details>
+            <details class="q">
+              <summary>Puis-je changer d'ONG&nbsp;?</summary>
+              <div class="answer">
+                <p>Oui, à tout moment, autant de fois que tu veux. Ton impact cumulé suit ton choix actuel pour les futurs défis. Les contributions passées (quand il y en aura) resteront attribuées à l'ONG qui était sélectionnée au moment où elles ont été générées.</p>
+              </div>
+            </details>
+            <details class="q">
+              <summary>Mon ONG préférée n'est pas dans la liste, comment faire&nbsp;?</summary>
+              <div class="answer">
+                <p>Écris-moi. À ce stade du projet, ajouter une ONG nécessite essentiellement&nbsp;: (1) un contact côté ONG qui peut valider la convention de reversement, (2) que l'ONG accepte les modalités (versement mensuel, métaphore d'impact concrète à définir ensemble). Si tu as un contact dans une ONG humanitaire, c'est précieux.</p>
+              </div>
+            </details>
+            <details class="q">
+              <summary>Vous êtes une ONG. Comment collaborer&nbsp;?</summary>
+              <div class="answer">
+                <p>J'ai besoin de deux choses, principalement&nbsp;:</p>
+                <p>1. <strong>Aspect administratif et conformité</strong>&nbsp;: convention de reversement, status fiscal des fonds, audit, conformité RGPD côté reporting. C'est ce qui me bloque le plus en tant qu'étudiant solo.</p>
+                <p>2. <strong>Maintenance et opérations</strong>&nbsp;: aide à choisir et mettre à jour les "causes actives" affichées dans l'app (Corne de l'Afrique, Yémen, etc.), validation des métaphores d'impact (g de riz, L d'eau).</p>
+                <p>En échange&nbsp;: votre ONG reçoit 100 % des revenus pub générés par les utilisateurs qui vous choisissent, avec un dashboard de transparence public. Voir <a href="ong-partenaires.html#contact">page contact</a>.</p>
+              </div>
+            </details>
+          </div>
+        </div>
+
+        <!-- LE PROJET -->
+        <div class="cat" id="projet">
+          <div class="cat-head"><h2>Le <i>projet</i>.</h2><span class="count">4 questions</span></div>
+          <div class="qa">
+            <details class="q">
+              <summary>Qui est derrière Human A(i)ds&nbsp;?</summary>
+              <div class="answer">
+                <p>Une personne&nbsp;: Amine, étudiant en informatique / développement d'applications. Je code l'app mobile, le backend, le site, et l'animation de la page d'accueil. Pas d'équipe, pas de cofondateur. <a href="manifeste.html">Voir le manifeste</a> pour le pourquoi.</p>
+              </div>
+            </details>
+            <details class="q">
+              <summary>Comment le projet est-il financé&nbsp;?</summary>
+              <div class="answer">
+                <p>Il ne l'est pas. C'est un projet personnel, développé sur du temps libre, sans levée de fonds ni subvention. L'hébergement est marginal à cette échelle, et je l'absorbe.</p>
+                <p>L'enjeu n'est pas de financer le projet&nbsp;: les utilisateurs ne payent rien et moi non plus n'ai pas besoin d'être payé pour le faire. L'enjeu est de financer les <strong>ONG</strong> via les revenus pub, ce qui demande qu'AdMob soit intégré et qu'au moins une ONG accepte la convention de reversement.</p>
+              </div>
+            </details>
+            <details class="q">
+              <summary>C'est open-source&nbsp;?</summary>
+              <div class="answer">
+                <p>Pas encore publié publiquement, mais c'est l'intention. Une fois le MVP stabilisé, le code (backend, mobile, site) sera mis sur GitHub sous une licence permissive. Idée&nbsp;: que d'autres puissent forker, auditer, ou contribuer.</p>
+              </div>
+            </details>
+            <details class="q">
+              <summary>Et si Amine arrête le projet&nbsp;?</summary>
+              <div class="answer">
+                <p>Question légitime pour un projet solo. Tant qu'aucune contribution n'a été générée (état actuel), il n'y a rien en jeu pour les utilisateurs. Le jour où des fonds transiteront, l'objectif est d'avoir signé avec au moins une ONG, ce qui transférerait la responsabilité opérationnelle&nbsp;: les fonds en attente leur seraient reversés directement. C'est aussi pour ça qu'un partenariat ONG est la priorité.</p>
+              </div>
+            </details>
+          </div>
+        </div>
+
+        <!-- DONNÉES -->
+        <div class="cat" id="donnees">
+          <div class="cat-head"><h2>Données & <i>vie privée</i>.</h2><span class="count">3 questions</span></div>
+          <div class="qa">
+            <details class="q">
+              <summary>Quelles données sont collectées&nbsp;?</summary>
+              <div class="answer">
+                <p>Strict minimum&nbsp;: un identifiant interne, ton email et nom d'utilisateur (uniquement si tu crées un compte — le mode invité ne demande rien), ton ONG et thèmes choisis, ton historique de défis joués et de scores. C'est tout ce que la base de données stocke aujourd'hui.</p>
+                <p>Pas d'adresse IP stockée, pas d'accès aux contacts, pas de localisation, pas de tracking pub.</p>
+              </div>
+            </details>
+            <details class="q">
+              <summary>Les données sont-elles revendues&nbsp;?</summary>
+              <div class="answer">
+                <p><strong>Non, jamais.</strong> Aucun partage avec des tiers, à part les annonceurs AdMob une fois la pub intégrée — et même là, AdMob fonctionne sans accéder à ton profil&nbsp;: la pub est servie selon le thème du quiz, pas selon qui tu es.</p>
+              </div>
+            </details>
+            <details class="q">
+              <summary>Puis-je supprimer mon compte&nbsp;?</summary>
+              <div class="answer">
+                <p>Oui, depuis l'écran profil de l'app. La suppression est immédiate, et toutes tes données personnelles sont effacées. Les contributions que tu as générées (quand il y en aura) restent attribuées à leur ONG — on ne peut pas les défaire.</p>
+              </div>
+            </details>
+          </div>
+        </div>
+
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- ─── CONTACT BAND ─── -->
+<section class="s">
+  <div class="wrap">
+    <div class="contact-band">
+      <div>
+        <h3>Une question, une idée, une ONG à proposer&nbsp;?</h3>
+        <p>Écris-moi. Je réponds personnellement — c'est encore moi qui lis et qui code.</p>
+      </div>
+      <a href="ong-partenaires.html#contact" class="btn">Me contacter →</a>
+    </div>
+  </div>
+</section>
+
+<!-- ─── FOOTER ─── -->
+<footer class="foot">
+  <div class="wrap">
+    <div class="cols">
+      <div class="brand">
+        <div class="logo" style="font-family:'Fraunces',serif; font-style: italic; font-size: 1.2rem; color: var(--cream);">Human A<b style="color: var(--saffron); font-style: normal;">(i)</b>ds</div>
+        <p>Chaque clic que vous faites change une vie. Une minute par jour en impact humanitaire mesurable.</p>
+      </div>
+      <div>
+        <h5>Découvrir</h5>
+        <ul>
+          <li><a href="manifeste.html">Manifeste</a></li>
+          <li><a href="comment-ca-marche.html">Comment ça marche</a></li>
+          <li><a href="ong-partenaires.html">ONG partenaires</a></li>
+          <li><a href="transparence.html">Transparence</a></li>
+        </ul>
+      </div>
+      <div>
+        <h5>Support</h5>
+        <ul>
+          <li><a href="faq.html">FAQ</a></li>
+          <li><a href="ong-partenaires.html#contact">Me contacter</a></li>
+          <li><a href="#">Mentions légales</a></li>
+        </ul>
+      </div>
+      <div>
+        <h5>Suivre</h5>
+        <ul>
+          <li><a href="#">GitHub</a></li>
+          <li><a href="#">LinkedIn</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="meta">
+      <div>© 2026 Human A(i)ds · Projet étudiant indépendant</div>
+      <div>Fait avec attention, par une personne.</div>
+    </div>
+  </div>
+</footer>
+
+<script src="site.js"></script>
+</body>
+</html>

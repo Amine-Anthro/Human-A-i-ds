@@ -1,0 +1,40 @@
+# ── Secrets / config locale ───────────────────────────────────────────────
+# Contient le vrai mot de passe Postgres → modèle : appsettings.Development.example.json
+**/appsettings.Development.json
+**/appsettings.*.local.json
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+
+# ── Docs (.md) non versionnées ────────────────────────────────────────────
+*.md
+
+# ── Outils / IDE ──────────────────────────────────────────────────────────
+.claude/
+.vs/
+.vscode/
+.idea/
+*.user
+*.suo
+
+# ── Doublon du bundle design + chats ──────────────────────────────────────
+.design-bundle/
+
+# ── .NET ──────────────────────────────────────────────────────────────────
+[Bb]in/
+[Oo]bj/
+*.log
+
+# ── Node / Expo (complété par MobileApp/.gitignore) ───────────────────────
+node_modules/
+.expo/
+
+# ── OS ────────────────────────────────────────────────────────────────────
+.DS_Store
+Thumbs.db

@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Human A(i)ds — Chaque clic change une vie</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,700;1,9..144,700&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+:root{--sand:#F5ECD7;--terra:#C4622D;--brown:#2C1A0E;--saffron:#E8A020;--card:#FAF6EF;--skin:#C8865A;--shi:#DBA882;--ssh:#9A6040;--ol:#5C3520;--mu:#9A7458;}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+html{scroll-behavior:auto;}
+body{background:var(--sand);color:var(--brown);font-family:'DM Sans',sans-serif;overflow-x:hidden;}
+nav{position:fixed;top:0;left:0;right:0;z-index:200;padding:1.1rem 2.5rem;display:flex;align-items:center;justify-content:space-between;background:rgba(245,236,215,.9);backdrop-filter:blur(10px);border-bottom:1px solid rgba(44,26,14,.07);}
+.logo{font-family:'Fraunces',serif;font-style:italic;font-size:1.1rem;color:var(--brown);}
+.logo b{color:var(--terra);font-style:normal;}
+.nav-links{display:flex;gap:1.8rem;align-items:center;}
+.nav-links a{font-size:.86rem;font-weight:500;color:#5C3520;text-decoration:none;padding:.35rem 0;border-bottom:1.5px solid transparent;transition:color .15s,border-color .15s;}
+.nav-links a:hover{color:var(--terra);}
+@media (max-width: 820px){.nav-links{display:none;}nav{padding:.9rem 1.2rem;}}
+.npill{padding:.5rem 1.2rem;background:var(--terra);color:var(--card);border-radius:100px;font-size:.82rem;font-weight:500;text-decoration:none;box-shadow:2px 3px 0 rgba(196,98,45,.4);transition:transform .15s;}
+.npill:hover{transform:translateY(-1px);}
+.prog{position:fixed;top:0;left:0;right:0;height:3px;z-index:300;}
+.pf{height:100%;background:linear-gradient(90deg,var(--terra),var(--saffron));width:0%;}
+
+/* SCROLL WRAP & STAGE */
+#sw{height:500vh;position:relative;}
+#stage{position:sticky;top:0;height:100vh;width:100%;overflow:hidden;background:var(--sand);}
+#stage::before{content:'';position:absolute;inset:0;pointer-events:none;z-index:1;opacity:.038;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");}
+#cvs{position:absolute;inset:0;z-index:2;pointer-events:none;}
+
+/* ALL SCENE ELEMENTS — positioned absolute */
+.el{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:3;will-change:transform,opacity;}
+
+/* PHONE */
+#pw{top:52%;}
+.phone{width:162px;height:298px;background:var(--card);border-radius:28px;border:2.5px solid var(--brown);box-shadow:4px 6px 0 var(--brown),0 24px 60px rgba(44,26,14,.12);overflow:hidden;position:relative;}
+.pnb{height:30px;display:flex;align-items:center;justify-content:center;border-bottom:1px solid rgba(44,26,14,.08);}
+.pnp{width:58px;height:13px;background:var(--brown);border-radius:7px;}
+.pbd{padding:11px;display:flex;flex-direction:column;gap:8px;height:calc(100% - 30px);}
+.ptag{font-size:7px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--terra);}
+.pq{font-size:8px;color:var(--brown);line-height:1.5;}
+.popts{display:flex;flex-direction:column;gap:5px;flex:1;}
+.pb{padding:6px 9px;border-radius:7px;font-size:7.5px;font-weight:500;border:1.5px solid;transition:all .15s;}
+.pba{background:#FFF4E8;border-color:#E8A020;color:var(--brown);}
+.pbb{background:#EEF7EE;border-color:#5A9A68;color:var(--brown);}
+.pbc{background:#EEF2FF;border-color:#6B80D4;color:var(--brown);}
+.pbd2{background:#FFF0EE;border-color:#C45850;color:var(--brown);}
+.pad{height:26px;border-radius:7px;background:linear-gradient(90deg,var(--saffron),#F2B535);display:flex;align-items:center;justify-content:center;font-size:6.5px;font-weight:600;color:var(--brown);flex-shrink:0;}
+
+/* RIPPLE */
+#rip{top:56%;width:18px;height:18px;border-radius:50%;background:radial-gradient(circle,rgba(232,160,32,.55) 0%,transparent 70%);}
+
+/* HAND — TAP */
+#ht{top:72%;left:60%;}
+
+/* EURO */
+#eu{top:22%;font-family:'Fraunces',serif;font-size:9.5rem;color:var(--saffron);line-height:1;filter:drop-shadow(0 0 40px rgba(232,160,32,.4));text-shadow:3px 4px 0 rgba(196,98,45,.15);}
+#cap{top:22%;left:65%;font-size:.88rem;font-weight:300;color:var(--mu);max-width:155px;line-height:1.55;}
+#cap strong{display:block;font-weight:600;color:var(--terra);font-size:.92rem;}
+
+/* FORK SVG */
+#fsvg{top:34%;width:min(580px,84vw);height:130px;overflow:visible;}
+.fp{fill:none;stroke:var(--terra);stroke-width:2.5;stroke-dasharray:7 11;stroke-linecap:round;}
+
+/* CAUSE CARDS */
+.cc{top:46%;background:var(--card);border:2px solid var(--brown);border-radius:16px;box-shadow:3px 4px 0 var(--brown);padding:1.3rem 1rem;width:148px;display:flex;flex-direction:column;align-items:center;gap:.7rem;}
+#cl{left:22%;}
+#cr{left:78%;}
+.cib{width:56px;height:56px;position:relative;overflow:hidden;flex-shrink:0;}
+.cib svg{position:absolute;inset:0;width:100%;height:100%;}
+.cfill{position:absolute;bottom:0;left:0;right:0;height:0%;opacity:.28;border-radius:0 0 4px 4px;}
+.cname{font-size:.8rem;font-weight:600;color:var(--brown);text-align:center;}
+.csub{font-size:.68rem;color:var(--mu);text-align:center;}
+
+/* ITEM FLOATERS (copies of card content that travel to hand) */
+.floater{position:absolute;z-index:5;pointer-events:none;}
+
+/* RECEIVING HAND */
+#hr{top:73%;}
+
+/* FACE */
+#fac{top:37%;}
+.smarc{stroke-dasharray:82;stroke-dashoffset:82;}
+
+/* GLOW */
+#gh{top:37%;width:230px;height:230px;border-radius:50%;background:radial-gradient(circle,rgba(232,160,32,.22) 0%,transparent 68%);z-index:2;}
+
+/* MERCI */
+#mw{top:50%;white-space:nowrap;font-family:'Fraunces',serif;font-size:5.8rem;color:var(--terra);letter-spacing:-.02em;line-height:1;}
+.mc{display:inline-block;}
+
+/* HEADLINE */
+#hw{top:64%;text-align:center;max-width:640px;font-family:'Fraunces',serif;font-size:clamp(1.9rem,3.5vw,2.9rem);line-height:1.12;color:var(--brown);}
+#hw i{color:var(--terra);}
+
+/* STAGE COUNTER */
+#sctr{top:77%;text-align:center;}
+.scnum{font-family:'Fraunces',serif;font-size:clamp(2rem,4vw,3.6rem);color:var(--saffron);letter-spacing:-.02em;}
+.sclbl{font-size:.72rem;letter-spacing:.1em;text-transform:uppercase;color:var(--mu);margin-top:.25rem;}
+
+/* DOTS */
+#dots{position:absolute;right:2rem;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:.5rem;z-index:10;}
+.dot{width:6px;height:6px;border-radius:50%;background:rgba(44,26,14,.2);transition:background .3s,transform .3s;}
+.dot.on{background:var(--terra);transform:scale(1.5);}
+
+/* SCROLL HINT */
+#sh{position:absolute;bottom:2rem;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:.4rem;z-index:10;transition:opacity .5s;}
+#sh.gone{opacity:0;pointer-events:none;}
+.sht{font-size:.62rem;letter-spacing:.2em;text-transform:uppercase;color:var(--mu);}
+.shm{width:20px;height:30px;border:2px solid var(--mu);border-radius:10px;position:relative;}
+.shw{width:3px;height:6px;background:var(--mu);border-radius:2px;position:absolute;top:4px;left:50%;transform:translateX(-50%);animation:whl 1.6s infinite;}
+@keyframes whl{0%{opacity:1;transform:translateX(-50%) translateY(0)}100%{opacity:0;transform:translateX(-50%) translateY(9px)}}
+
+/* BELOW SECTION */
+.below{background:var(--sand);padding:6rem 2rem 5rem;text-align:center;border-top:2px solid rgba(44,26,14,.08);}
+.bh{font-family:'Fraunces',serif;font-size:clamp(2.4rem,5vw,4.5rem);line-height:1.1;color:var(--brown);max-width:800px;margin:0 auto 1.5rem;text-wrap:balance;}
+.bh i{color:var(--terra);}
+.bctr{font-family:'Fraunces',serif;font-size:clamp(2.5rem,5.5vw,5rem);color:var(--saffron);margin-bottom:3.2rem;}
+.bsub{display:block;font-family:'DM Sans',sans-serif;font-size:.75rem;letter-spacing:.1em;text-transform:uppercase;color:var(--mu);margin-top:.3rem;}
+.tabs{display:flex;gap:.7rem;justify-content:center;flex-wrap:wrap;margin-bottom:3.5rem;}
+.tab{padding:.58rem 1.2rem;border-radius:100px;border:1.5px solid rgba(44,26,14,.2);background:var(--card);font-size:.82rem;font-weight:500;color:var(--mu);cursor:pointer;transition:all .2s;}
+.tab:hover{border-color:var(--terra);color:var(--terra);}
+.tab.on{background:var(--terra);border-color:var(--terra);color:#fff;box-shadow:2px 3px 0 rgba(196,98,45,.3);}
+.fcta{display:flex;flex-direction:column;align-items:center;gap:1rem;}
+.fcta p{font-size:.98rem;font-weight:300;color:var(--mu);max-width:400px;line-height:1.7;}
+.btn{display:inline-flex;align-items:center;gap:.5rem;padding:.88rem 2rem;background:var(--terra);color:var(--card);border-radius:100px;font-weight:600;font-size:.98rem;text-decoration:none;box-shadow:3px 4px 0 rgba(196,98,45,.4);transition:transform .15s;}
+.btn:hover{transform:translateY(-2px);}
+</style>
+</head>
+<body>
+
+<nav>
+  <a href="index.html" class="logo" style="text-decoration:none;">Human A<b>(i)</b>ds</a>
+  <div class="nav-links">
+    <a href="manifeste.html">Manifeste</a>
+    <a href="comment-ca-marche.html">Comment ça marche</a>
+    <a href="ong-partenaires.html">ONG partenaires</a>
+    <a href="transparence.html">Transparence</a>
+    <a href="faq.html">FAQ</a>
+  </div>
+  <a href="#below" class="npill">Télécharger</a>
+</nav>
+<div class="prog"><div class="pf" id="pf"></div></div>
+
+<!-- ═══════════════════════ SCROLL STAGE ═══════════════════ -->
+<div id="sw">
+<div id="stage">
+  <canvas id="cvs"></canvas>
+
+  <!-- PHONE -->
+  <div class="el" id="pw">
+    <div class="phone">
+      <div class="pnb"><div class="pnp"></div></div>
+      <div class="pbd">
+        <div class="ptag">Quiz du jour · Géographie</div>
+        <div class="pq">Quelle org. fournit l'aide alimentaire à plus de 100M de personnes ?</div>
+        <div class="popts">
+          <div class="pb pba" id="pba">A. Programme Alimentaire Mondial</div>
+          <div class="pb pbb">B. Médecins Sans Frontières</div>
+          <div class="pb pbc">C. UNICEF</div>
+          <div class="pb pbd2">D. Croix-Rouge</div>
+        </div>
+        <div class="pad" id="pad">✦ Publicité · 0,003 € générés</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- RIPPLE -->
+  <div class="el" id="rip"></div>
+
+  <!-- TAPPING HAND — index finger pointing UP toward phone, fist closed -->
+  <svg class="el" id="ht" width="94" height="168" viewBox="0 0 94 168" fill="none">
+    <!-- forearm -->
+    <path d="M30 105 Q28 130 30 165 L64 165 Q66 130 64 105 Z" fill="#C8865A" stroke="#5C3520" stroke-width="2.4" stroke-linejoin="round"/>
+    <!-- wrist shadow -->
+    <path d="M30 108 Q47 104 64 108" stroke="#9A6040" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+    <!-- palm / fist -->
+    <path d="M22 92 Q20 70 32 60 L60 60 Q74 62 76 82 L76 100 Q74 112 60 114 L34 114 Q22 112 22 92 Z" fill="#C8865A" stroke="#5C3520" stroke-width="2.4" stroke-linejoin="round"/>
+    <!-- curled middle/ring/pinky knuckles visible on palm -->
+    <path d="M34 75 Q36 68 43 68 Q50 68 50 76 L50 88 Q48 94 41 94 Q34 94 34 88 Z" fill="#B87A4E" stroke="#5C3520" stroke-width="1.8" stroke-linejoin="round"/>
+    <path d="M52 74 Q54 67 61 67 Q68 67 68 75 L68 87 Q66 93 59 93 Q52 93 52 87 Z" fill="#B87A4E" stroke="#5C3520" stroke-width="1.8" stroke-linejoin="round"/>
+    <!-- thumb wrapping around, curled -->
+    <path d="M76 88 Q86 86 86 76 Q86 66 78 66 Q70 66 70 76" fill="#C8865A" stroke="#5C3520" stroke-width="2.2" stroke-linejoin="round"/>
+    <!-- INDEX FINGER extended straight up -->
+    <path d="M34 66 L34 12 Q34 4 42 4 Q50 4 50 12 L50 66 Z" fill="#C8865A" stroke="#5C3520" stroke-width="2.4" stroke-linejoin="round"/>
+    <!-- finger knuckle creases on index -->
+    <path d="M34 38 Q42 36 50 38" stroke="#9A6040" stroke-width="1.3" fill="none" stroke-linecap="round"/>
+    <path d="M34 22 Q42 20 50 22" stroke="#9A6040" stroke-width="1.3" fill="none" stroke-linecap="round"/>
+    <!-- fingertip / nail -->
+    <path d="M36 10 Q42 6 48 10 Q48 14 42 14 Q36 14 36 10 Z" fill="#DBA882" stroke="#5C3520" stroke-width="1.3"/>
+    <!-- palm crease -->
+    <path d="M28 96 Q48 100 72 96" stroke="#9A6040" stroke-width="1.4" fill="none" stroke-linecap="round"/>
+  </svg>
+
+  <!-- EURO SYMBOL -->
+  <div class="el" id="eu">€</div>
+  <div class="el" id="cap"><strong>Revenu pub généré</strong>Chaque pub crée un don immédiat.</div>
+
+  <!-- FORK SVG PATHS -->
+  <svg class="el" id="fsvg" viewBox="0 0 580 130" fill="none" overflow="visible">
+    <path id="fpl" class="fp" d="M290 65 C250 65 180 30 80 65"/>
+    <path id="fpr" class="fp" d="M290 65 C330 65 400 30 500 65"/>
+  </svg>
+
+  <!-- CAUSE CARD LEFT -->
+  <div class="el cc" id="cl">
+    <div class="cib" id="cil">
+      <svg viewBox="0 0 56 56" fill="none"><path d="M28 4Q46 26 46 40A18 18 0 0 1 10 40Q10 26 28 4Z" fill="#4A9EB5" opacity=".22" stroke="#5C3520" stroke-width="2"/></svg>
+      <div class="cfill" id="cfl" style="background:#4A9EB5"></div>
+    </div>
+    <div class="cname" id="cnl">Eau potable</div>
+    <div class="csub" id="csl">UNICEF · 0,5 L / clic</div>
+  </div>
+
+  <!-- CAUSE CARD RIGHT -->
+  <div class="el cc" id="cr">
+    <div class="cib" id="cir">
+      <svg viewBox="0 0 56 56" fill="none"><path d="M6 36Q6 48 28 50Q50 48 50 36L47 22Q44 14 28 14Q12 14 9 22Z" fill="var(--saffron)" opacity=".22" stroke="#5C3520" stroke-width="2"/><ellipse cx="28" cy="22" rx="19" ry="8" fill="var(--card)" stroke="#5C3520" stroke-width="1.8"/><circle cx="22" cy="34" r="2" fill="#C8865A" opacity=".7"/><circle cx="28" cy="30" r="2" fill="#C8865A" opacity=".7"/><circle cx="34" cy="36" r="2" fill="#C8865A" opacity=".7"/></svg>
+      <div class="cfill" id="cfr" style="background:var(--saffron)"></div>
+    </div>
+    <div class="cname" id="cnr">Ration alimentaire</div>
+    <div class="csub" id="csr">PAM · 80 g de riz / clic</div>
+  </div>
+
+  <!-- RECEIVING HAND — palm UP, fingers spread upward, cupped to catch -->
+  <svg class="el" id="hr" width="220" height="150" viewBox="0 0 220 150" fill="none">
+    <!-- PINKY (rightmost) -->
+    <path d="M168 78 Q170 46 162 38 Q152 32 146 42 Q144 52 150 60 L152 82 Z" fill="#C8865A" stroke="#5C3520" stroke-width="2.3" stroke-linejoin="round"/>
+    <!-- RING finger -->
+    <path d="M140 72 Q138 30 128 22 Q116 18 112 30 Q112 44 120 52 L122 78 Z" fill="#C8865A" stroke="#5C3520" stroke-width="2.3" stroke-linejoin="round"/>
+    <!-- MIDDLE finger (tallest) -->
+    <path d="M110 72 Q108 18 98 10 Q86 6 82 18 Q82 32 90 42 L92 78 Z" fill="#C8865A" stroke="#5C3520" stroke-width="2.3" stroke-linejoin="round"/>
+    <!-- INDEX finger -->
+    <path d="M80 74 Q76 26 66 20 Q54 18 52 30 Q54 44 62 54 L66 80 Z" fill="#C8865A" stroke="#5C3520" stroke-width="2.3" stroke-linejoin="round"/>
+    <!-- THUMB (left side) -->
+    <path d="M52 90 Q28 80 14 68 Q4 58 12 48 Q24 42 38 52 Q48 62 54 78 Z" fill="#C8865A" stroke="#5C3520" stroke-width="2.3" stroke-linejoin="round"/>
+    <!-- PALM (cupped bowl shape) -->
+    <path d="M40 78 Q38 104 58 118 Q88 130 126 128 Q168 126 182 114 Q196 102 190 82 Q186 72 176 76 L168 78 Q164 80 156 78 L140 72 Q134 72 128 74 L110 72 Q104 72 98 74 L80 74 Q72 74 66 80 L54 82 Q46 78 40 78 Z" fill="#C8865A" stroke="#5C3520" stroke-width="2.5" stroke-linejoin="round"/>
+    <!-- PALM highlight (slightly lighter inner) -->
+    <path d="M58 92 Q60 110 86 118 Q120 122 150 118 Q172 112 178 98" fill="none" stroke="#DBA882" stroke-width="2.4" stroke-linecap="round" opacity=".55"/>
+    <!-- palm creases -->
+    <path d="M58 100 Q110 108 172 98" stroke="#9A6040" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+    <path d="M70 112 Q114 118 160 112" stroke="#9A6040" stroke-width="1.3" fill="none" stroke-linecap="round" opacity=".7"/>
+    <!-- finger joint lines -->
+    <path d="M56 64 Q62 62 68 64" stroke="#9A6040" stroke-width="1.2" fill="none" stroke-linecap="round"/>
+    <path d="M86 48 Q94 46 100 48" stroke="#9A6040" stroke-width="1.2" fill="none" stroke-linecap="round"/>
+    <path d="M116 56 Q124 54 130 56" stroke="#9A6040" stroke-width="1.2" fill="none" stroke-linecap="round"/>
+    <path d="M148 64 Q156 62 162 64" stroke="#9A6040" stroke-width="1.2" fill="none" stroke-linecap="round"/>
+    <!-- wrist -->
+    <path d="M80 126 Q112 134 148 126 L150 148 L78 148 Z" fill="#C8865A" stroke="#5C3520" stroke-width="2.4" stroke-linejoin="round"/>
+    <path d="M84 130 Q114 136 144 130" stroke="#9A6040" stroke-width="1.3" fill="none" stroke-linecap="round"/>
+  </svg>
+
+  <!-- GLOW HALO -->
+  <div class="el" id="gh"></div>
+
+  <!-- FACE -->
+  <svg class="el" id="fac" width="108" height="108" viewBox="0 0 108 108" fill="none">
+    <path d="M13 50Q15 17 54 9Q93 17 95 50" fill="#5C3520"/>
+    <circle cx="54" cy="62" r="43" fill="#DBA882" stroke="#5C3520" stroke-width="2.5"/>
+    <ellipse cx="10" cy="64" rx="7" ry="9" fill="#C8865A" stroke="#5C3520" stroke-width="2"/>
+    <ellipse cx="98" cy="64" rx="7" ry="9" fill="#C8865A" stroke="#5C3520" stroke-width="2"/>
+    <path d="M37 55Q42 50 47 55" stroke="#5C3520" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+    <path d="M61 55Q66 50 71 55" stroke="#5C3520" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+    <ellipse cx="33" cy="70" rx="8" ry="5" fill="#E88060" opacity=".3"/>
+    <ellipse cx="75" cy="70" rx="8" ry="5" fill="#E88060" opacity=".3"/>
+    <path class="smarc" id="sm" d="M33 78Q54 97 75 78" stroke="#5C3520" stroke-width="3" fill="none" stroke-linecap="round"/>
+  </svg>
+
+  <!-- MERCI TEXT -->
+  <div class="el" id="mw">
+    <span class="mc" id="mc0">M</span><span class="mc" id="mc1">e</span><span class="mc" id="mc2">r</span><span class="mc" id="mc3">c</span><span class="mc" id="mc4">i</span><span class="mc" id="mc5">.</span>
+  </div>
+
+  <!-- HEADLINE -->
+  <div class="el" id="hw">Chaque clic que vous faites <i>change</i> une vie</div>
+
+  <!-- STAGE COUNTER -->
+  <div class="el" id="sctr">
+    <div class="scnum" id="scn" data-ha-bind="total-euros">0,00 €</div>
+    <div class="sclbl">générés par la communauté</div>
+  </div>
+
+  <!-- NAV DOTS -->
+  <div id="dots">
+    <div class="dot on"></div>
+    <div class="dot"></div>
+    <div class="dot"></div>
+    <div class="dot"></div>
+    <div class="dot"></div>
+  </div>
+
+  <!-- SCROLL HINT -->
+  <div id="sh">
+    <span class="sht">Défiler</span>
+    <div class="shm"><div class="shw"></div></div>
+  </div>
+</div>
+</div>
+
+<!-- ═══════════════════════ BELOW ═══════════════════════════ -->
+<section class="below" id="below">
+  <h2 class="bh">Chaque clic que vous faites <i>change</i> une vie</h2>
+  <div class="bctr" id="bctr">
+    <span data-ha-bind="total-euros">0,00 €</span>
+    <span class="bsub">générés par la communauté · mis à jour en temps réel</span>
+  </div>
+  <div class="tabs" id="tabs">
+    <button class="tab on" data-ong="pam">🌾 PAM</button>
+    <button class="tab" data-ong="unicef">💧 UNICEF</button>
+    <button class="tab" data-ong="msf">💊 MSF</button>
+    <button class="tab" data-ong="cicr">✉️ CICR</button>
+    <button class="tab" data-ong="hcr">🏕️ HCR</button>
+  </div>
+  <div class="fcta">
+    <p>Téléchargez Human A(i)ds gratuitement. Jouez chaque jour. Votre impact grandit en temps réel.</p>
+    <a href="#" class="btn">Commencer à aider →</a>
+  </div>
+</section>
+
+<!-- ═══════════════════════ FOOTER ═══════════════════════════ -->
+<footer style="background:var(--brown);color:rgba(255,255,255,.78);padding:4rem 0 2rem;margin-top:0;font-family:'DM Sans',sans-serif;">
+  <div style="width:100%;max-width:1200px;margin:0 auto;padding:0 1.8rem;">
+    <div style="display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:2.5rem;padding-bottom:2.5rem;border-bottom:1px solid rgba(255,255,255,.1);">
+      <div style="max-width:320px;">
+        <div style="font-family:'Fraunces',serif;font-style:italic;font-size:1.2rem;color:var(--card);">Human A<b style="color:var(--saffron);font-style:normal;">(i)</b>ds</div>
+        <p style="color:rgba(255,255,255,.62);font-size:.92rem;margin-top:.6rem;line-height:1.55;">Chaque clic que vous faites change une vie. Une minute par jour en impact humanitaire mesurable.</p>
+      </div>
+      <div>
+        <h5 style="font-family:'Fraunces',serif;font-style:italic;font-size:1rem;color:var(--card);margin-bottom:1rem;font-weight:400;">Découvrir</h5>
+        <ul style="list-style:none;display:flex;flex-direction:column;gap:.5rem;font-size:.9rem;padding:0;margin:0;">
+          <li><a href="manifeste.html" style="color:rgba(255,255,255,.78);text-decoration:none;">Manifeste</a></li>
+          <li><a href="comment-ca-marche.html" style="color:rgba(255,255,255,.78);text-decoration:none;">Comment ça marche</a></li>
+          <li><a href="ong-partenaires.html" style="color:rgba(255,255,255,.78);text-decoration:none;">ONG partenaires</a></li>
+          <li><a href="transparence.html" style="color:rgba(255,255,255,.78);text-decoration:none;">Transparence</a></li>
+        </ul>
+      </div>
+      <div>
+        <h5 style="font-family:'Fraunces',serif;font-style:italic;font-size:1rem;color:var(--card);margin-bottom:1rem;font-weight:400;">Support</h5>
+        <ul style="list-style:none;display:flex;flex-direction:column;gap:.5rem;font-size:.9rem;padding:0;margin:0;">
+          <li><a href="faq.html" style="color:rgba(255,255,255,.78);text-decoration:none;">FAQ</a></li>
+          <li><a href="#" style="color:rgba(255,255,255,.78);text-decoration:none;">Nous contacter</a></li>
+          <li><a href="#" style="color:rgba(255,255,255,.78);text-decoration:none;">Presse</a></li>
+          <li><a href="#" style="color:rgba(255,255,255,.78);text-decoration:none;">Mentions légales</a></li>
+        </ul>
+      </div>
+      <div>
+        <h5 style="font-family:'Fraunces',serif;font-style:italic;font-size:1rem;color:var(--card);margin-bottom:1rem;font-weight:400;">Suivre</h5>
+        <ul style="list-style:none;display:flex;flex-direction:column;gap:.5rem;font-size:.9rem;padding:0;margin:0;">
+          <li><a href="#" style="color:rgba(255,255,255,.78);text-decoration:none;">Instagram</a></li>
+          <li><a href="#" style="color:rgba(255,255,255,.78);text-decoration:none;">LinkedIn</a></li>
+          <li><a href="#" style="color:rgba(255,255,255,.78);text-decoration:none;">Newsletter</a></li>
+        </ul>
+      </div>
+    </div>
+    <div style="display:flex;justify-content:space-between;padding-top:1.5rem;font-size:.8rem;color:rgba(255,255,255,.5);flex-wrap:wrap;gap:1rem;">
+      <div>© 2026 Human A(i)ds · Projet étudiant indépendant</div>
+      <div>Fait avec attention, par une personne.</div>
+    </div>
+  </div>
+</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+<script src="https://unpkg.com/@studio-freight/lenis@1.0.42/dist/lenis.min.js"></script>
+<script>
+gsap.registerPlugin(ScrollTrigger);
+
+/* ── LENIS ──────────────────────────────────────────────── */
+const lenis = new Lenis({ duration: 1.15, easing: t => Math.min(1, 1.001 - Math.pow(2, -10 * t)) });
+lenis.on('scroll', ScrollTrigger.update);
+gsap.ticker.add(time => lenis.raf(time * 1000));
+gsap.ticker.lagSmoothing(0);
+
+/* ── ONG DATA ───────────────────────────────────────────── */
+const ONG = {
+  pam: {
+    l:{ name:"Ration alimentaire", sub:"PAM · 80 g de riz / clic", fill:"var(--saffron)",
+        svg:`<path d="M6 36Q6 48 28 50Q50 48 50 36L47 22Q44 14 28 14Q12 14 9 22Z" fill="var(--saffron)" opacity=".22" stroke="#5C3520" stroke-width="2"/><ellipse cx="28" cy="22" rx="19" ry="8" fill="var(--card)" stroke="#5C3520" stroke-width="1.8"/><circle cx="22" cy="34" r="2" fill="#C8865A" opacity=".7"/><circle cx="28" cy="30" r="2" fill="#C8865A" opacity=".7"/><circle cx="34" cy="36" r="2" fill="#C8865A" opacity=".7"/>` },
+    r:{ name:"Pain & Céréales", sub:"PAM · 1 miche / semaine", fill:"#D4952A",
+        svg:`<rect x="6" y="18" width="44" height="24" rx="12" fill="#D4952A" opacity=".25" stroke="#5C3520" stroke-width="2"/><path d="M8 30Q28 22 48 30" stroke="#9A6040" stroke-width="1.5" fill="none"/>` }
+  },
+  unicef: {
+    l:{ name:"Eau potable", sub:"UNICEF · 0,5 L / clic", fill:"#4A9EB5",
+        svg:`<path d="M28 4Q46 26 46 40A18 18 0 0 1 10 40Q10 26 28 4Z" fill="#4A9EB5" opacity=".22" stroke="#5C3520" stroke-width="2"/>` },
+    r:{ name:"Vaccins", sub:"UNICEF · 1 dose / 10 clics", fill:"#60B080",
+        svg:`<rect x="22" y="8" width="12" height="36" rx="6" fill="#60B080" opacity=".28" stroke="#5C3520" stroke-width="2"/><rect x="10" y="22" width="36" height="12" rx="6" fill="#60B080" opacity=".28" stroke="#5C3520" stroke-width="2"/>` }
+  },
+  msf: {
+    l:{ name:"Soins médicaux", sub:"MSF · 1 consultation / clic", fill:"#D45050",
+        svg:`<rect x="22" y="8" width="12" height="40" rx="6" fill="#D45050" opacity=".25" stroke="#5C3520" stroke-width="2"/><rect x="8" y="24" width="40" height="12" rx="6" fill="#D45050" opacity=".25" stroke="#5C3520" stroke-width="2"/>` },
+    r:{ name:"Médicaments", sub:"MSF · 5 comprimés / clic", fill:"var(--saffron)",
+        svg:`<ellipse cx="28" cy="32" rx="20" ry="11" fill="var(--saffron)" opacity=".28" stroke="#5C3520" stroke-width="2" transform="rotate(-30 28 32)"/><line x1="12" y1="20" x2="44" y2="44" stroke="#5C3520" stroke-width="1.8"/>` }
+  },
+  cicr: {
+    l:{ name:"Protection", sub:"CICR · 1 famille / 20 clics", fill:"#D45050",
+        svg:`<path d="M28 5L46 16L46 38Q46 50 28 58Q10 50 10 38L10 16Z" fill="#D45050" opacity=".2" stroke="#5C3520" stroke-width="2"/>` },
+    r:{ name:"Premiers secours", sub:"CICR · Kit / 50 clics", fill:"#4A9EB5",
+        svg:`<rect x="14" y="10" width="28" height="36" rx="5" fill="#4A9EB5" opacity=".2" stroke="#5C3520" stroke-width="2"/><rect x="8" y="22" width="40" height="12" rx="5" fill="#4A9EB5" opacity=".2" stroke="#5C3520" stroke-width="2"/>` }
+  },
+  hcr: {
+    l:{ name:"Abri d'urgence", sub:"HCR · 1 tente / 100 clics", fill:"var(--terra)",
+        svg:`<path d="M8 46L28 10L48 46Z" fill="var(--terra)" opacity=".22" stroke="#5C3520" stroke-width="2"/><line x1="8" y1="46" x2="48" y2="46" stroke="#5C3520" stroke-width="2"/><rect x="24" y="32" width="8" height="14" rx="2" fill="#5C3520" opacity=".35"/>` },
+    r:{ name:"Couvertures", sub:"HCR · 1 couv. / 30 clics", fill:"#9A80C8",
+        svg:`<path d="M6 18Q28 12 50 18L52 46Q28 54 4 46Z" fill="#9A80C8" opacity=".22" stroke="#5C3520" stroke-width="2"/><path d="M8 28Q28 22 48 28" stroke="#9A80C8" stroke-width="1.5" fill="none" stroke-dasharray="4 4"/>` }
+  }
+};
+
+let activeOng = 'pam';
+function applyOng(key) {
+  activeOng = key;
+  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('on', t.dataset.ong === key));
+  ['l','r'].forEach(s => {
+    const d = ONG[key][s];
+    const cib = document.getElementById('ci' + s);
+    cib.innerHTML = `<svg viewBox="0 0 56 56" fill="none" style="position:absolute;inset:0;width:100%;height:100%">${d.svg}</svg><div class="cfill" id="cf${s}" style="background:${d.fill}"></div>`;
+    document.getElementById('cn' + s).textContent = d.name;
+    document.getElementById('cs' + s).textContent = d.sub;
+    // Re-trigger fill if act3 already ran
+    if (act3Done) setTimeout(() => { const f = document.getElementById('cf'+s); if(f) gsap.set(f, {height:'100%'}); }, 50);
+  });
+}
+document.getElementById('tabs').addEventListener('click', e => { const t = e.target.closest('.tab'); if(t) applyOng(t.dataset.ong); });
+
+/* ── CANVAS COINS ───────────────────────────────────────── */
+const cvs = document.getElementById('cvs');
+const ctx = cvs.getContext('2d');
+const N = 20;
+const seeds = Array.from({length:N}, (_, i) => ({
+  phase: i/N,
+  jx: (Math.sin(i * 7.3) - .5) * 48,
+  sz: 6 + (Math.sin(i * 3.7) + 1) * 3.5,
+  r0: i * 137.5,
+  left: i < N/2,
+}));
+
+function resizeCvs() { cvs.width = window.innerWidth; cvs.height = window.innerHeight; }
+resizeCvs(); window.addEventListener('resize', resizeCvs);
+
+function drawCoins(p) {
+  const W = cvs.width, H = cvs.height;
+  ctx.clearRect(0,0,W,H);
+  if (p < 0.06 || p > 0.70) return;
+  const np = Math.max(0, Math.min(1, (p - 0.06) / 0.64));
+  const phX = W/2, phY = H * 0.5;   // phone ad banner
+  const euX = W/2, euY = H * 0.22;  // euro position
+  const lX = W * 0.22, lY = H * 0.46; // left card
+  const rX = W * 0.78, rY = H * 0.46; // right card
+
+  seeds.forEach(s => {
+    const eff = (np + s.phase) % 1.0;
+    let x, y, alpha;
+    if (eff < 0.5) {
+      const t = eff / 0.5;
+      const e = t < .5 ? 2*t*t : -1+(4-2*t)*t;
+      x = phX + s.jx * Math.sin(t * Math.PI);
+      y = phY + (euY - phY) * e;
+      alpha = Math.min(t*5,1) * Math.min((1-t)*5+.5,1);
+    } else {
+      const t = (eff - 0.5) / 0.5;
+      const tX = s.left ? lX : rX, tY = s.left ? lY : rY;
+      const cX = s.left ? W*0.28 : W*0.72, cY = euY - 35;
+      x = (1-t)*(1-t)*euX + 2*(1-t)*t*cX + t*t*tX + s.jx*.2;
+      y = (1-t)*(1-t)*euY + 2*(1-t)*t*cY + t*t*tY;
+      alpha = Math.max(0, 1 - t * 1.5);
+    }
+    if (alpha < .03) return;
+    const rot = (s.r0 + np * 650) * Math.PI/180;
+    ctx.save();
+    ctx.translate(x,y); ctx.rotate(rot); ctx.globalAlpha = alpha * .88;
+    const g = ctx.createRadialGradient(-s.sz*.3,-s.sz*.3,.5,0,0,s.sz);
+    g.addColorStop(0,'#F8DC70'); g.addColorStop(.55,'#E8A020'); g.addColorStop(1,'#B07818');
+    ctx.beginPath(); ctx.ellipse(0,0,s.sz,s.sz*.64,0,0,Math.PI*2);
+    ctx.fillStyle=g; ctx.fill();
+    ctx.strokeStyle='#8B5A0A'; ctx.lineWidth=.8; ctx.stroke();
+    ctx.fillStyle='#7A4A05'; ctx.font=`bold ${Math.round(s.sz*.85)}px serif`;
+    ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText('€',0,0);
+    ctx.restore();
+  });
+}
+
+/* ── GSAP INITIAL STATES ────────────────────────────────── */
+gsap.set('#pw', {scale:1.02});
+gsap.set('#ht', {y:80, opacity:0});
+gsap.set('#rip', {scale:1, opacity:0});
+gsap.set('#pad', {opacity:0});
+gsap.set('#eu', {opacity:0, scale:.4, rotation:-12});
+gsap.set('#cap', {opacity:0, x:20});
+gsap.set('#fsvg', {opacity:0});
+gsap.set('#fpl,#fpr', {strokeDashoffset:290});
+gsap.set('#cl', {opacity:0, x:-40});
+gsap.set('#cr', {opacity:0, x:40});
+gsap.set('.cfill', {height:'0%'});
+gsap.set('#hr', {y:70, opacity:0});
+gsap.set('#gh', {scale:.3, opacity:0});
+gsap.set('#fac', {scale:.7, opacity:0, y:15});
+gsap.set('#sm', {strokeDashoffset:82});
+gsap.set('.mc', {opacity:0, y:20});
+gsap.set('#hw', {opacity:0, y:18});
+gsap.set('#sctr', {opacity:0, y:10});
+
+/* ── GSAP TIMELINE ──────────────────────────────────────── */
+let act3Done = false;
+let scrollP = 0;
+
+const tl = gsap.timeline({
+  scrollTrigger:{
+    trigger:'#sw', start:'top top', end:'bottom bottom',
+    scrub: 0.9,
+    onUpdate(self) {
+      scrollP = self.progress;
+      drawCoins(self.progress);
+      // progress bar
+      document.querySelector('.pf').style.width = (self.progress*100)+'%';
+      // scroll hint
+      if (self.progress > 0.04) document.getElementById('sh').classList.add('gone');
+      // dots
+      const seg = Math.min(4, Math.floor(self.progress * 5));
+      document.querySelectorAll('.dot').forEach((d,i)=>d.classList.toggle('on',i===seg));
+    }
+  }
+});
+
+// ── ACT 1: TAP (0 → 2) ──
+tl
+  .to('#ht', {y:0, opacity:1, duration:.8, ease:'power2.out'}, 0.2)
+  .to('#ht', {y:-14, duration:.3, ease:'power2.inOut'}, 1.05)
+  .to('#pba', {backgroundColor:'#C4622D', borderColor:'#C4622D', color:'#fff', duration:.1}, 1.3)
+  .to('#rip', {scale:9, opacity:0, duration:.5, ease:'power1.out'}, 1.3)
+  .to('#pad', {opacity:1, duration:.2}, 1.32)
+  .to('#ht', {opacity:.18, y:-40, duration:.8, ease:'power1.inOut'}, 1.55)
+
+// ── ACT 2: € (1.8 → 4) ──
+  .to('#pw', {scale:.7, y:90, opacity:.32, duration:1, ease:'power2.inOut'}, 1.9)
+  .to('#eu', {opacity:1, scale:1, rotation:0, duration:.8, ease:'back.out(1.8)'}, 2.5)
+  .to('#cap', {opacity:1, x:0, duration:.55}, 3.2)
+  .to('#eu', {scale:1.1, duration:.28, ease:'sine.inOut', yoyo:true, repeat:1}, 3.55)
+
+// ── ACT 3: FORK (3.9 → 6) ──
+  .to('#eu', {scale:.45, opacity:0, duration:.5}, 3.95)
+  .to('#cap', {opacity:0, duration:.3}, 3.95)
+  .to('#fsvg', {opacity:1, duration:.2}, 4.05)
+  .to('#fpl,#fpr', {strokeDashoffset:0, duration:.95, ease:'power2.out'}, 4.1)
+  .to('#cl', {opacity:1, x:0, duration:.7, ease:'power2.out'}, 4.6)
+  .to('#cr', {opacity:1, x:0, duration:.7, ease:'power2.out'}, 4.7)
+  .to('.cfill', {height:'100%', duration:1.3, ease:'power1.inOut',
+    onStart(){ act3Done=true; }}, 5.1)
+
+// ── ACT 4: DELIVERY (5.9 → 7.6) ──
+  .to('#cl', {y:'+=145', duration:.95, ease:'power2.in'}, 5.95)
+  .to('#cr', {y:'+=145', duration:.95, ease:'power2.in'}, 5.95)
+  .to('#hr', {y:0, opacity:1, duration:.75, ease:'power2.out'}, 5.95)
+  .to('#ht', {opacity:0, duration:.3}, 6.3)
+  .to(['#cl','#cr'], {scale:.87, duration:.2, ease:'power2.in'}, 7.05)
+  .to(['#cl','#cr'], {scale:1, duration:.28, ease:'back.out(2.8)'}, 7.25)
+  .to('#fsvg', {opacity:0, duration:.3}, 6.8)
+
+// ── ACT 5: SMILE (7.6 → 10) ──
+  .to(['#cl','#cr','#hr','#pw'], {opacity:0, duration:.45}, 7.65)
+  .to('#gh', {scale:1, opacity:1, duration:.8, ease:'power2.out'}, 7.9)
+  .to('#fac', {opacity:1, scale:1, y:0, duration:.7, ease:'back.out(1.4)'}, 8.05)
+  .to('#sm', {strokeDashoffset:0, duration:.75, ease:'power2.out'}, 8.55)
+
+// Merci letters
+;['mc0','mc1','mc2','mc3','mc4','mc5'].forEach((id,i)=>{
+  tl.to('#'+id, {opacity:1, y:0, duration:.14}, 8.9 + i*0.12);
+});
+
+tl.to('#hw', {opacity:1, y:0, duration:.7}, 9.6)
+  .to('#sctr', {opacity:1, y:0, duration:.55}, 9.88);
+
+/* ── BELOW COUNTER ──────────────────────────────────────── */
+// L'hydratation des compteurs est gérée par site.js : il fetch
+// /api/public/community-stats puis remplit toutes les balises avec
+// data-ha-bind="total-euros". Tant qu'AdMob n'est pas branché, l'API
+// retourne 0 — c'est attendu et c'est ce qui s'affiche.
+//
+// Petit comportement supplémentaire : on relance l'hydratation toutes les
+// 30 s pour suivre l'évolution en temps réel sans recharger la page.
+window.addEventListener('ha:stats', () => {
+  if (window.__haRefresher) return;
+  // 35 s > 30 s du cache interne de site.js, donc le re-fetch s'effectue
+  // réellement à chaque tick.
+  window.__haRefresher = setInterval(() => {
+    window.HA?.hydrate && window.HA.hydrate();
+  }, 35000);
+});
+</script>
+<script src="site.js"></script>
+</body>
+</html>

@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Human A(i)ds — UI Mobile complète</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,400;0,9..144,500;0,9..144,700;1,9..144,400;1,9..144,700&family=DM+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  html, body { margin: 0; padding: 0; background: #2a2520; font-family: 'DM Sans', system-ui, sans-serif; color: #fff; min-height: 100vh; }
+  #root { min-height: 100vh; }
+  * { box-sizing: border-box; }
+</style>
+</head>
+<body>
+
+<div id="root"></div>
+
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+
+<script type="text/babel" src="ios-frame.jsx"></script>
+<script type="text/babel" src="design-canvas.jsx"></script>
+<script type="text/babel" src="screens-shared.jsx"></script>
+<script type="text/babel" src="screens-onboarding.jsx"></script>
+<script type="text/babel" src="screens-app.jsx"></script>
+
+<script type="text/babel" data-presets="react">
+
+// Wrap an arbitrary mobile screen in a physical iPhone bezel.
+// Each artboard inside the canvas is sized to the bezel's outer footprint.
+function PhoneFrame({ children }) {
+  return (
+    <div style={{ width: 402, height: 874, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+      <IOSDevice width={402} height={874}>
+        <div style={{ position: 'absolute', inset: 0 }}>{children}</div>
+      </IOSDevice>
+    </div>
+  );
+}
+
+// All screens we want to present, grouped by app flow.
+const SECTIONS = [
+  {
+    id: 'launch',
+    title: 'Lancement & Onboarding',
+    sub: 'Premier contact · création du profil · choix de l\'ONG, cause et thèmes',
+    boards: [
+      { id: 'splash',    label: '01 · Splash',                    C: ScreenSplash },
+      { id: 'welcome',   label: '02 · Bienvenue',                 C: ScreenWelcome },
+      { id: 'ong',       label: '03 · Choix ONG (étape 1/3)',     C: ScreenOngChoice },
+      { id: 'cause',     label: '04 · Choix cause (étape 2/3)',   C: ScreenCauseChoice },
+      { id: 'themes',    label: '05 · Choix thèmes (étape 3/3)',  C: ScreenThemes },
+    ],
+  },
+  {
+    id: 'auth',
+    title: 'Authentification',
+    sub: 'Connexion & création de compte — accessibles depuis l\'écran de bienvenue',
+    boards: [
+      { id: 'login',     label: '06 · Connexion',  C: () => <ScreenAuth mode="login" /> },
+      { id: 'register',  label: '07 · Inscription', C: () => <ScreenAuth mode="register" /> },
+    ],
+  },
+  {
+    id: 'app',
+    title: 'Application principale',
+    sub: 'Quiz quotidien · résultat avec impact concret · profil & vue ONG',
+    boards: [
+      { id: 'home',      label: '08 · Accueil (tabs)', C: ScreenHome },
+      { id: 'quiz',      label: '09 · Quiz en cours',  C: ScreenQuiz },
+      { id: 'result',    label: '10 · Résultat · Merci', C: ScreenResult },
+      { id: 'profile',   label: '11 · Profil & impact',  C: ScreenProfile },
+      { id: 'ong-detail',label: '12 · Détail ONG',       C: ScreenOngDetail },
+    ],
+  },
+];
+
+function App() {
+  return (
+    <DesignCanvas>
+      {SECTIONS.map(s => (
+        <DCSection key={s.id} id={s.id} title={s.title} subtitle={s.sub}>
+          {s.boards.map(b => {
+            const Cmp = b.C;
+            return (
+              <DCArtboard key={b.id} id={b.id} label={b.label} width={402} height={874}>
+                <PhoneFrame><Cmp /></PhoneFrame>
+              </DCArtboard>
+            );
+          })}
+        </DCSection>
+      ))}
+    </DesignCanvas>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+</script>
+
+</body>
+</html>

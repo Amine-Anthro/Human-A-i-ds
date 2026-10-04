@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Comment ça marche — Human A(i)ds</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,400;0,9..144,500;0,9..144,700;1,9..144,300;1,9..144,400;1,9..144,700&family=DM+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="site.css">
+<style>
+  /* 3-step illustrated flow */
+  .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.6rem; position: relative; }
+  @media (max-width: 820px) { .steps { grid-template-columns: 1fr; } }
+  .step {
+    background: var(--card); border: 2px solid var(--brown);
+    border-radius: var(--r-card); box-shadow: var(--shadow-hand);
+    padding: 1.8rem 1.6rem 2rem; position: relative;
+    display: flex; flex-direction: column;
+  }
+  .step .num {
+    position: absolute; top: -22px; left: 18px;
+    width: 44px; height: 44px; border-radius: 50%;
+    background: var(--terra); color: var(--cream);
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Fraunces', serif; font-weight: 700; font-size: 1.3rem;
+    border: 2px solid var(--brown); box-shadow: 2px 3px 0 var(--brown);
+  }
+  .step .illus {
+    height: 180px; display: flex; align-items: center; justify-content: center;
+    margin: .8rem -.8rem 1.2rem; position: relative;
+  }
+  .step h3 { font-family: 'Fraunces', serif; font-weight: 400; font-size: 1.45rem; margin-bottom: .6rem; }
+  .step h3 i { color: var(--terra); }
+  .step p { font-size: .95rem; color: var(--brownS); line-height: 1.65; }
+  .step .meta { font-size: .78rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--mu); margin-top: auto; padding-top: 1rem; }
+
+  /* Money flow diagram */
+  .flow-diagram {
+    background: var(--cream); border: 2px solid var(--brown);
+    border-radius: var(--r-card); box-shadow: var(--shadow-hand);
+    padding: 3rem 2.5rem; position: relative; overflow: hidden;
+  }
+  .flow-diagram::before {
+    content: ''; position: absolute; inset: 0;
+    background-image: radial-gradient(circle at 30% 40%, rgba(232,160,32,.16), transparent 50%),
+                      radial-gradient(circle at 70% 60%, rgba(196,98,45,.08), transparent 55%);
+    pointer-events: none;
+  }
+  .flow-nodes { display: grid; grid-template-columns: 1fr auto 1fr auto 1fr; gap: 1rem; align-items: center; position: relative; }
+  @media (max-width: 820px) { .flow-nodes { grid-template-columns: 1fr; } .flow-nodes .arrow { display: none; } }
+  .flow-node {
+    background: var(--card); border: 1.8px solid var(--brown);
+    border-radius: 14px; padding: 1.2rem; text-align: center;
+    box-shadow: 2px 3px 0 var(--brown);
+  }
+  .flow-node .ico {
+    width: 56px; height: 56px; margin: 0 auto .6rem;
+    border-radius: 50%; background: var(--sand);
+    border: 1.8px solid var(--brown);
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Fraunces', serif; font-weight: 700; font-size: 1.4rem;
+    color: var(--terra);
+  }
+  .flow-node .name { font-family: 'Fraunces', serif; font-size: 1.05rem; font-weight: 400; }
+  .flow-node .sub { font-size: .75rem; color: var(--mu); margin-top: .3rem; letter-spacing: 0.04em; }
+  .arrow { color: var(--terra); font-size: 1.6rem; }
+
+  /* Money breakdown */
+  .bar-chart { display: flex; flex-direction: column; gap: 1.4rem; }
+  .bar-row { display: grid; grid-template-columns: 200px 1fr 100px; gap: 1.2rem; align-items: center; }
+  @media (max-width: 720px) { .bar-row { grid-template-columns: 1fr; gap: .4rem; } }
+  .bar-row .label { font-size: .95rem; font-weight: 500; }
+  .bar-row .label small { display: block; color: var(--mu); font-weight: 400; font-size: .82rem; margin-top: 2px; letter-spacing: 0; }
+  .bar { height: 22px; border-radius: 11px; background: rgba(44,26,14,.06); border: 1.2px solid rgba(44,26,14,.18); overflow: hidden; position: relative; }
+  .bar .fill { height: 100%; border-radius: 11px 0 0 11px; }
+  .bar.full .fill { border-radius: 11px; }
+  .bar-row .pct { font-family: 'Fraunces', serif; font-size: 1.5rem; color: var(--terra); text-align: right; letter-spacing: -.01em; }
+  .bar-row .pct i { font-style: italic; }
+
+  /* Reward / metaphor cards */
+  .meta-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; }
+  @media (max-width: 820px) { .meta-grid { grid-template-columns: 1fr 1fr; } }
+  .meta-card {
+    background: var(--card); border: 2px solid var(--brown);
+    border-radius: var(--r-card); box-shadow: var(--shadow-hand);
+    padding: 1.3rem; text-align: center;
+  }
+  .meta-card .ill {
+    width: 70px; height: 70px; margin: 0 auto .8rem;
+    background: var(--sand); border-radius: 14px; border: 1.5px solid var(--brown);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .meta-card .ratio { font-family: 'Fraunces', serif; font-size: 1.6rem; color: var(--brown); margin-top: .2rem; }
+  .meta-card .ratio i { color: var(--terra); }
+  .meta-card .name { font-size: .85rem; font-weight: 600; margin-top: .35rem; }
+  .meta-card .sub { font-size: .72rem; color: var(--mu); margin-top: .25rem; letter-spacing: 0.06em; text-transform: uppercase; }
+
+  /* FAQ-style accordion at the bottom (just visual, no JS) */
+  .qna { display: flex; flex-direction: column; gap: .8rem; }
+  .qna .q {
+    background: var(--card); border: 1.8px solid var(--brown);
+    border-radius: 14px; box-shadow: 2px 3px 0 var(--brown);
+    padding: 1.1rem 1.4rem; display: flex; justify-content: space-between; align-items: center;
+    cursor: pointer; transition: transform .15s;
+  }
+  .qna .q:hover { transform: translateY(-1px); }
+  .qna .q .qt { font-family: 'Fraunces', serif; font-size: 1.1rem; color: var(--brown); }
+  .qna .q .plus { color: var(--terra); font-size: 1.4rem; font-weight: 300; }
+</style>
+</head>
+<body>
+
+<!-- ─── NAV ─── -->
+<nav class="nav">
+  <a href="index.html" class="logo">Human A<b>(i)</b>ds</a>
+  <div class="nav-links">
+    <a href="manifeste.html">Manifeste</a>
+    <a href="comment-ca-marche.html" class="active">Comment ça marche</a>
+    <a href="ong-partenaires.html">ONG partenaires</a>
+    <a href="transparence.html">Transparence</a>
+    <a href="faq.html">FAQ</a>
+  </div>
+  <a href="index.html#below" class="npill">Télécharger</a>
+</nav>
+
+<!-- ─── HERO ─── -->
+<section class="page-hero">
+  <div class="wrap" style="display:grid; grid-template-columns: 1.2fr .9fr; gap: 4rem; align-items: end;">
+    <div>
+      <span class="eyebrow">La mécanique</span>
+      <h1>Trois étapes, <i>aucune friction</i>. Voilà.</h1>
+    </div>
+    <p class="lead">
+      Pas de don, pas d'abonnement, pas de carte bleue. Tu joues à un quiz,
+      une publicité s'affiche, son revenu est intégralement reversé à l'ONG
+      que tu as choisie. Voici comment, dans le détail.
+    </p>
+  </div>
+</section>
+
+<div class="wrap"><div class="dash-divide"></div></div>
+
+<!-- ─── 3 STEPS ─── -->
+<section class="s">
+  <div class="wrap">
+    <div class="steps">
+
+      <!-- STEP 1 — Tap -->
+      <div class="step">
+        <div class="num serif">1</div>
+        <div class="illus">
+          <!-- Phone illustration with a button being tapped -->
+          <svg width="120" height="170" viewBox="0 0 120 170" fill="none">
+            <rect x="8" y="6" width="104" height="158" rx="18" fill="#FAF6EF" stroke="#2C1A0E" stroke-width="2.4"/>
+            <rect x="44" y="14" width="32" height="6" rx="3" fill="#2C1A0E"/>
+            <rect x="18" y="34" width="84" height="22" rx="5" fill="#FFF4E8" stroke="#E8A020" stroke-width="1.6"/>
+            <rect x="18" y="62" width="84" height="22" rx="5" fill="#C4622D" stroke="#C4622D" stroke-width="1.6"/>
+            <text x="60" y="76" text-anchor="middle" fill="#FFF" font-family="DM Sans" font-size="8" font-weight="600">A. PAM ✓</text>
+            <rect x="18" y="90" width="84" height="22" rx="5" fill="#EEF7EE" stroke="#5A9A68" stroke-width="1.6"/>
+            <rect x="18" y="118" width="84" height="22" rx="5" fill="#EEF2FF" stroke="#6B80D4" stroke-width="1.6"/>
+            <!-- ripple -->
+            <circle cx="80" cy="73" r="6" fill="none" stroke="#E8A020" stroke-width="1.5" opacity=".7"/>
+            <circle cx="80" cy="73" r="14" fill="none" stroke="#E8A020" stroke-width="1.2" opacity=".4"/>
+            <!-- hand index finger from below -->
+            <path d="M76 165 L76 90 Q76 84 82 84 Q88 84 88 90 L88 165 Z" fill="#C8865A" stroke="#5C3520" stroke-width="1.8"/>
+          </svg>
+        </div>
+        <h3>Tu <i>joues</i>.</h3>
+        <p>
+          Cinq minutes par jour, dix questions sur les thèmes que tu aimes —
+          géographie, climat, histoire, sciences. Tu apprends, tu progresses,
+          tu reviens.
+        </p>
+        <div class="meta">Durée moyenne · 3 min 40</div>
+      </div>
+
+      <!-- STEP 2 — Coin -->
+      <div class="step cream">
+        <div class="num serif" style="background: var(--saffron); color: var(--brown);">2</div>
+        <div class="illus">
+          <svg width="180" height="170" viewBox="0 0 180 170" fill="none">
+            <!-- giant euro -->
+            <text x="90" y="115" text-anchor="middle" font-family="Fraunces" font-weight="300" font-size="120" fill="#E8A020">€</text>
+            <!-- coin sparkles -->
+            <g>
+              <ellipse cx="32" cy="55" rx="8" ry="5.5" fill="#E8A020" stroke="#8B5A0A" stroke-width="0.8"/>
+              <text x="32" y="59" text-anchor="middle" fill="#7A4A05" font-family="serif" font-weight="700" font-size="8">€</text>
+            </g>
+            <g>
+              <ellipse cx="156" cy="48" rx="7" ry="4.8" fill="#E8A020" stroke="#8B5A0A" stroke-width="0.8"/>
+              <text x="156" y="52" text-anchor="middle" fill="#7A4A05" font-family="serif" font-weight="700" font-size="7">€</text>
+            </g>
+            <g>
+              <ellipse cx="148" cy="130" rx="6" ry="4" fill="#E8A020" stroke="#8B5A0A" stroke-width="0.8"/>
+              <text x="148" y="133" text-anchor="middle" fill="#7A4A05" font-family="serif" font-weight="700" font-size="6">€</text>
+            </g>
+          </svg>
+        </div>
+        <h3>Une <i>pub</i> finance.</h3>
+        <p>
+          Entre les questions, un format publicitaire court&nbsp;: bannière
+          ou vidéo récompensée, servies par Google AdMob. Tu n'as
+          rien à payer&nbsp;: c'est l'annonceur qui finance, comme sur
+          n'importe quelle app gratuite — la différence, c'est où va l'argent.
+        </p>
+        <div class="meta">Estimation · 0,001 à 0,005 € par pub vue</div>
+      </div>
+
+      <!-- STEP 3 — Cause -->
+      <div class="step">
+        <div class="num serif">3</div>
+        <div class="illus">
+          <!-- water drop + rice bowl side by side -->
+          <svg width="180" height="170" viewBox="0 0 180 170" fill="none">
+            <!-- dashed fork lines -->
+            <path d="M90 30 Q60 50 36 80" stroke="#C4622D" stroke-width="1.8" stroke-dasharray="5 7" stroke-linecap="round" fill="none"/>
+            <path d="M90 30 Q120 50 144 80" stroke="#C4622D" stroke-width="1.8" stroke-dasharray="5 7" stroke-linecap="round" fill="none"/>
+            <!-- water drop -->
+            <path d="M36 95 Q57 122 57 138 A21 21 0 0 1 15 138 Q15 122 36 95Z" fill="#4A9EB5" fill-opacity="0.24" stroke="#5C3520" stroke-width="2"/>
+            <!-- rice bowl -->
+            <path d="M108 120 Q108 140 144 142 Q180 140 180 120 L177 108 Q174 100 144 100 Q114 100 111 108 Z" fill="#E8A020" fill-opacity="0.24" stroke="#5C3520" stroke-width="2"/>
+            <ellipse cx="144" cy="108" rx="32" ry="8" fill="#FAF6EF" stroke="#5C3520" stroke-width="1.6"/>
+            <circle cx="138" cy="122" r="2" fill="#C8865A"/>
+            <circle cx="144" cy="118" r="2" fill="#C8865A"/>
+            <circle cx="150" cy="123" r="2" fill="#C8865A"/>
+            <!-- euro at top -->
+            <text x="90" y="34" text-anchor="middle" font-family="Fraunces" font-size="32" fill="#E8A020">€</text>
+          </svg>
+        </div>
+        <h3>La <i>cause</i> reçoit.</h3>
+        <p>
+          100 % du revenu pub net (après le prélèvement Google) va à l'ONG
+          que tu as choisie, fléché sur la cause précise. Le virement
+          sera déclenché chaque mois, traçable au centime près sur la
+          page Transparence.
+        </p>
+        <div class="meta">Virement · mensuel · public</div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- ─── MONEY FLOW DIAGRAM ─── -->
+<section class="s">
+  <div class="wrap">
+    <span class="eyebrow">Le parcours d'un euro</span>
+    <h2>Aucun intermédiaire <i>caché</i>.</h2>
+    <p class="lead mt-2">Voici comment se décompose ce qu'un annonceur paie pour une publicité affichée dans Human A(i)ds.</p>
+
+    <div class="flow-diagram mt-4">
+      <div class="flow-nodes">
+        <div class="flow-node"><div class="ico">▶</div><div class="name">Annonceur</div><div class="sub">paie le CPM</div></div>
+        <div class="arrow serif">→</div>
+        <div class="flow-node"><div class="ico">G</div><div class="name">Google AdMob</div><div class="sub">prélève ~30 %</div></div>
+        <div class="arrow serif">→</div>
+        <div class="flow-node" style="background: var(--cream); border-color: var(--terra); box-shadow: 2px 3px 0 var(--terra);">
+          <div class="ico" style="background: var(--terra); color: var(--cream);">★</div>
+          <div class="name">ONG choisie</div>
+          <div class="sub">reçoit 100 % du reste</div>
+        </div>
+      </div>
+
+      <div style="margin-top: 2.5rem; padding-top: 2rem; border-top: 1.5px dashed rgba(44,26,14,.18);">
+        <div class="bar-chart">
+          <div class="bar-row">
+            <div class="label">ONG choisie<small>Virement direct, fléché sur ta cause</small></div>
+            <div class="bar"><div class="fill" style="width: 68%; background: var(--terra);"></div></div>
+            <div class="pct"><i>~68%</i></div>
+          </div>
+          <div class="bar-row">
+            <div class="label">Google AdMob<small>Régie pub, coût technique de diffusion</small></div>
+            <div class="bar"><div class="fill" style="width: 30%; background: var(--saffron);"></div></div>
+            <div class="pct"><i>~30%</i></div>
+          </div>
+          <div class="bar-row">
+            <div class="label">Frais bancaires<small>Virements internationaux ponctuels</small></div>
+            <div class="bar"><div class="fill" style="width: 2%; background: var(--mu);"></div></div>
+            <div class="pct"><i>~2%</i></div>
+          </div>
+        </div>
+        <div style="margin-top: 1.4rem; font-size: .82rem; color: var(--mu); letter-spacing: 0.06em;">
+          ✦ Human A(i)ds ne prélève <strong style="color: var(--terra);">aucune commission propre</strong>. Le projet est porté en solo, sur du temps libre&nbsp;: pas de salaires à financer. L'hébergement est marginal et absorbé par le fondateur.
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ─── METAPHORS — what your clicks become ─── -->
+<section class="s">
+  <div class="wrap">
+    <span class="eyebrow">Concrètement</span>
+    <h2>Ce que tes clics <i>deviennent</i>.</h2>
+    <p class="lead mt-2">Chaque ONG choisit sa propre métaphore d'impact. Les conversions ci-dessous sont des ordres de grandeur indicatifs — elles seront affinées avec chaque ONG une fois la convention signée.</p>
+
+    <div class="meta-grid mt-4">
+
+      <div class="meta-card">
+        <div class="ill">
+          <svg width="48" height="48" viewBox="0 0 56 56" fill="none">
+            <path d="M6 36Q6 48 28 50Q50 48 50 36L47 22Q44 14 28 14Q12 14 9 22Z" fill="#E8A020" fill-opacity="0.24" stroke="#5C3520" stroke-width="2"/>
+            <ellipse cx="28" cy="22" rx="19" ry="8" fill="#FAF6EF" stroke="#5C3520" stroke-width="1.8"/>
+            <circle cx="22" cy="34" r="2" fill="#C8865A" opacity=".75"/>
+            <circle cx="28" cy="30" r="2" fill="#C8865A" opacity=".75"/>
+            <circle cx="34" cy="36" r="2" fill="#C8865A" opacity=".75"/>
+          </svg>
+        </div>
+        <div class="ratio"><i>80 g</i> de riz</div>
+        <div class="name">PAM</div>
+        <div class="sub">≈ 25 clics</div>
+      </div>
+
+      <div class="meta-card">
+        <div class="ill">
+          <svg width="48" height="48" viewBox="0 0 56 56" fill="none">
+            <path d="M28 4Q46 26 46 40A18 18 0 0 1 10 40Q10 26 28 4Z" fill="#4A9EB5" fill-opacity="0.24" stroke="#5C3520" stroke-width="2"/>
+          </svg>
+        </div>
+        <div class="ratio"><i>0,5 L</i> d'eau</div>
+        <div class="name">UNICEF</div>
+        <div class="sub">≈ 18 clics</div>
+      </div>
+
+      <div class="meta-card">
+        <div class="ill">
+          <svg width="48" height="48" viewBox="0 0 56 56" fill="none">
+            <ellipse cx="28" cy="32" rx="20" ry="11" fill="#E8A020" fill-opacity="0.3" stroke="#5C3520" stroke-width="2" transform="rotate(-30 28 32)"/>
+            <line x1="12" y1="20" x2="44" y2="44" stroke="#5C3520" stroke-width="1.6"/>
+          </svg>
+        </div>
+        <div class="ratio"><i>1</i> consultation</div>
+        <div class="name">MSF</div>
+        <div class="sub">≈ 320 clics</div>
+      </div>
+
+      <div class="meta-card">
+        <div class="ill">
+          <svg width="48" height="48" viewBox="0 0 56 56" fill="none">
+            <path d="M8 46L28 10L48 46Z" fill="#C4622D" fill-opacity="0.22" stroke="#5C3520" stroke-width="2"/>
+            <line x1="8" y1="46" x2="48" y2="46" stroke="#5C3520" stroke-width="2"/>
+            <rect x="24" y="32" width="8" height="14" rx="2" fill="#5C3520" opacity=".35"/>
+          </svg>
+        </div>
+        <div class="ratio"><i>1</i> tente d'abri</div>
+        <div class="name">HCR</div>
+        <div class="sub">≈ 1 200 clics</div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- ─── QUICK FAQ ─── -->
+<section class="s">
+  <div class="wrap narrow">
+    <span class="eyebrow">Vite dit</span>
+    <h2>Les questions <i>qu'on me pose</i>.</h2>
+
+    <div class="qna mt-4">
+      <div class="q"><span class="qt">Est-ce que je peux changer d'ONG quand je veux&nbsp;?</span><span class="plus">+</span></div>
+      <div class="q"><span class="qt">Mes données personnelles sont-elles revendues&nbsp;?</span><span class="plus">+</span></div>
+      <div class="q"><span class="qt">Comment savoir si l'argent arrive vraiment&nbsp;?</span><span class="plus">+</span></div>
+      <div class="q"><span class="qt">Quelle est la différence avec Lilo, Goodeed, etc.&nbsp;?</span><span class="plus">+</span></div>
+      <div class="q"><span class="qt">Est-ce que c'est déductible des impôts&nbsp;?</span><span class="plus">+</span></div>
+    </div>
+
+    <div class="center mt-4">
+      <a href="faq.html" class="btn ghost">Toutes les questions →</a>
+    </div>
+  </div>
+</section>
+
+<!-- ─── FOOTER ─── -->
+<footer class="foot">
+  <div class="wrap">
+    <div class="cols">
+      <div class="brand">
+        <div class="logo" style="font-family:'Fraunces',serif; font-style: italic; font-size: 1.2rem; color: var(--cream);">Human A<b style="color: var(--saffron); font-style: normal;">(i)</b>ds</div>
+        <p>Chaque clic que vous faites change une vie. Une minute par jour en impact humanitaire mesurable.</p>
+      </div>
+      <div>
+        <h5>Découvrir</h5>
+        <ul>
+          <li><a href="manifeste.html">Manifeste</a></li>
+          <li><a href="comment-ca-marche.html">Comment ça marche</a></li>
+          <li><a href="ong-partenaires.html">ONG partenaires</a></li>
+          <li><a href="transparence.html">Transparence</a></li>
+        </ul>
+      </div>
+      <div>
+        <h5>Support</h5>
+        <ul>
+          <li><a href="faq.html">FAQ</a></li>
+          <li><a href="ong-partenaires.html#contact">Me contacter</a></li>
+          <li><a href="#">Mentions légales</a></li>
+        </ul>
+      </div>
+      <div>
+        <h5>Suivre</h5>
+        <ul>
+          <li><a href="#">GitHub</a></li>
+          <li><a href="#">LinkedIn</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="meta">
+      <div>© 2026 Human A(i)ds · Projet étudiant indépendant</div>
+      <div>Fait avec attention, par une personne.</div>
+    </div>
+  </div>
+</footer>
+
+</body>
+</html>
