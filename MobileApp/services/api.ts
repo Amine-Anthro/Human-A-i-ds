@@ -4,23 +4,27 @@ import Constants from 'expo-constants';
 import { getToken, clearAuth } from './storage';
 
 // URL de base de l'API.
-// - Prod : URL publique HTTPS figée dans le bundle au moment du build.
+// - EXPO_PUBLIC_API_URL si elle est définie (obligatoire pour un build de production) :
+//   elle est figée dans le bundle au moment du build. Ex. EXPO_PUBLIC_API_URL=https://api.human-aids.org
 // - Dev web : localhost:5100 (le navigateur tourne sur la même machine que l'API).
 // - Dev mobile (Expo Go) : on récupère l'IP du serveur Metro via Constants.expoConfig.hostUri
 //   (ex: "192.168.1.42:8081"), c'est forcément une IP que le téléphone sait joindre
 //   puisqu'il l'utilise déjà pour télécharger le bundle JS. Plus besoin de coder une IP en dur.
 //   Pré-requis backend : écouter sur 0.0.0.0:5100 (pas localhost) + firewall ouvert sur 5100.
-const PROD_URL = 'https://api.humanitarian-app.com'; // TODO: à remplacer le jour du déploiement
-const debuggerHost = Constants.expoConfig?.hostUri?.split(':')[0];
+const debuggerHost = Constants.expoConfig?.hostUri?.split(':')[0] ?? 'localhost';
+const DEV_URL = Platform.OS === 'web' ? 'http://localhost:5100' : `http://${debuggerHost}:5100`;
 
-const BASE_URL = !__DEV__
-  ? PROD_URL
-  : Platform.OS === 'web'
-    ? 'http://localhost:5100'
-    : `http://${debuggerHost}:5100`;
+const BASE_URL = process.env.EXPO_PUBLIC_API_URL?.replace(/\/+$/, '') || (__DEV__ ? DEV_URL : null);
+
+const TIMEOUT_MS = 15_000;
+
+// Un 401 sur ces routes veut dire "mauvais identifiants", pas "session expirée".
+const PUBLIC_AUTH_PATHS = ['/api/auth/login', '/api/auth/register', '/api/auth/guest'];
 
 // Wrapper fetch avec JWT automatique dans le header Authorization.
 async function apiFetch(path: string, options: RequestInit = {}) {
+  if (!BASE_URL) throw new Error("L'adresse du serveur n'est pas configurée (EXPO_PUBLIC_API_URL).");
+
   const token = await getToken();
 
   const headers: HeadersInit = {
@@ -29,23 +33,36 @@ async function apiFetch(path: string, options: RequestInit = {}) {
     ...options.headers,
   };
 
-  const response = await fetch(`${BASE_URL}${path}`, { ...options, headers });
+  // Sans délai maximum, une connexion perdue laisserait un chargement infini à l'écran
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
+
+  let response: Response;
+  try {
+    response = await fetch(`${BASE_URL}${path}`, { ...options, headers, signal: controller.signal });
+  } catch {
+    throw new Error('Serveur injoignable. Vérifie ta connexion et réessaie.');
+  } finally {
+    clearTimeout(timer);
+  }
 
   // 401 → token expiré ou user supprimé (ex: base réseedée en dev).
   // On purge le storage pour forcer un retour à l'écran d'auth côté UI,
   // au lieu de laisser l'utilisateur bloqué sur "Impossible de charger…".
-  // Exception : /api/auth/* (login/register/guest) — un 401 y est normal
-  // (mauvais mot de passe), on ne casse pas l'auth en cours.
-  if (response.status === 401 && !path.startsWith('/api/auth/')) {
-    await clearAuth();
-    // Renvoie sur la racine qui redirige vers /onboarding ou /auth
-    // selon qu'il y a un token. Ici, plus de token → /onboarding.
-    router.replace('/');
+  if (response.status === 401 && !PUBLIC_AUTH_PATHS.includes(path)) {
+    // Un nouveau token a pu être enregistré entre-temps (invité → compte complet) :
+    // la réponse d'une ancienne requête ne doit pas déconnecter la nouvelle session.
+    if ((await getToken()) === token) {
+      await clearAuth();
+      // Pas '/' : depuis les onglets, cette adresse désigne l'accueil, on y resterait bloqué.
+      router.replace('/onboarding');
+    }
+    throw new Error('Ta session a expiré. Reconnecte-toi.');
   }
 
   if (!response.ok) {
-    const error = await response.json().catch(() => ({ message: response.statusText }));
-    throw new Error(error.message ?? `HTTP ${response.status}`);
+    const error = await response.json().catch(() => null);
+    throw new Error(error?.message ?? `Le serveur a répondu par une erreur (${response.status}).`);
   }
 
   // 204 No Content — pas de body à parser
@@ -77,6 +94,13 @@ export const authApi = {
       method: 'POST',
       body: JSON.stringify({ guestToken, username, email, password }),
     }),
+
+  // Suppression définitive. Mot de passe requis, sauf pour un compte invité.
+  deleteAccount: (password?: string) =>
+    apiFetch('/api/auth/delete-account', {
+      method: 'POST',
+      body: JSON.stringify({ password }),
+    }),
 };
 
 // ── Daily Challenges ──────────────────────────────────────────────────────────
@@ -86,14 +110,12 @@ export const challengesApi = {
 
   getWordleInfo: () => apiFetch('/api/daily-challenges/wordle'),
 
-  guessWordle: (guess: string) =>
+  // date = jour de la partie affichée : refusé si le mot a changé depuis (minuit UTC)
+  guessWordle: (guess: string, date: string) =>
     apiFetch('/api/daily-challenges/wordle/guess', {
       method: 'POST',
-      body: JSON.stringify({ guess }),
+      body: JSON.stringify({ guess, date }),
     }),
-
-  // Appelé après 6 tentatives ratées pour révéler le mot du jour
-  getWordleSolution: () => apiFetch('/api/daily-challenges/wordle/solution'),
 
   getMemoryCards: () => apiFetch('/api/daily-challenges/memory'),
 
@@ -137,6 +159,7 @@ export const impactApi = {
 
 export const ongApi = {
   getAll: () => apiFetch('/api/ongs'),
+  getContributions: (id: number) => apiFetch(`/api/ongs/${id}/contributions`),
 };
 
 export const preferencesApi = {

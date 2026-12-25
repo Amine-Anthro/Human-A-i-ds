@@ -23,26 +23,31 @@ public static class PublicStatsEndpoints
         //
         // Tant qu'il n'y a aucune contribution, tout retourne 0 — c'est attendu.
         // Le front affiche ces 0 tels quels au lieu de chiffres truqués.
-        group.MapGet("/community-stats", async (AppDbContext db) =>
+        group.MapGet("/community-stats", async (AppDbContext db, IConfiguration config) =>
         {
+            // Seules les pubs confirmées par la régie comptent comme de l'argent reversé
+            var includeSimulated = config.GetValue<bool>("PublicStats:IncludeSimulated");
+            var contributions = db.Contributions.Where(c => includeSimulated || !c.IsSimulated);
+
             var today = DateOnly.FromDateTime(DateTime.UtcNow);
 
-            // Un seul roundtrip — on agrège côté SQL pour éviter de tirer
+            // On agrège côté SQL pour éviter de tirer
             // toutes les contributions en mémoire si la table grossit.
-            var totalMillicents = await db.Contributions.SumAsync(c => (long)c.AmountMillicents);
-            var todayMillicents = await db.Contributions
+            var totalMillicents = await contributions.SumAsync(c => (long)c.AmountMillicents);
+            var todayMillicents = await contributions
                 .Where(c => c.Date == today)
                 .SumAsync(c => (long)c.AmountMillicents);
 
             // Nombre de contributeurs uniques (= UserId distincts ayant ≥1 contribution)
-            var contributorsCount = await db.Contributions
+            var contributorsCount = await contributions
+                .Where(c => c.UserId != null) // comptes supprimés : anonymisés
                 .Select(c => c.UserId)
                 .Distinct()
                 .CountAsync();
 
             // Breakdown par ONG. On part de toutes les ONGs (même celles avec 0 €),
             // pour que le front puisse afficher la liste complète quoi qu'il arrive.
-            var perOngTotals = await db.Contributions
+            var perOngTotals = await contributions
                 .GroupBy(c => c.OngId)
                 .Select(g => new { OngId = g.Key, TotalMillicents = g.Sum(c => (long)c.AmountMillicents) })
                 .ToListAsync();
@@ -64,8 +69,8 @@ public static class PublicStatsEndpoints
             var ongBreakdown = ongs.Select(o =>
             {
                 var totalForThisOng = perOngTotals.FirstOrDefault(t => t.OngId == o.Id)?.TotalMillicents ?? 0L;
-                var units = Math.Round(totalForThisOng * o.UnitsPerMillicent);
-                var metaphorLabel = units <= 1 ? o.MetaphorLabelSingular : o.MetaphorLabelPlural;
+                var units = Math.Round(totalForThisOng * o.UnitsPerMillicent, 1);
+                var metaphorLabel = units < 2 ? o.MetaphorLabelSingular : o.MetaphorLabelPlural;
                 return new OngStatsDto(
                     o.Id,
                     o.ShortName,

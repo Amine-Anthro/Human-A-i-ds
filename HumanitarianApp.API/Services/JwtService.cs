@@ -12,6 +12,8 @@ namespace HumanitarianApp.API.Services;
 /// </summary>
 public class JwtService
 {
+    public const string SecurityStampClaim = "stamp";
+
     private readonly IConfiguration _config;
 
     public JwtService(IConfiguration config)
@@ -34,9 +36,10 @@ public class JwtService
             new("isGuest", user.IsGuest.ToString().ToLower()),   // true si compte invité
         };
 
-        // Le guestToken permet la migration invité → compte complet
-        if (user.GuestToken.HasValue)
-            claims.Add(new Claim("guestToken", user.GuestToken.Value.ToString()));
+        // Empreinte de sécurité : change quand le mot de passe change, ce qui révoque
+        // les anciens tokens (vérifié à chaque requête dans Program.cs).
+        if (user.SecurityStamp is not null)
+            claims.Add(new Claim(SecurityStampClaim, user.SecurityStamp));
 
         var expiresDays = int.Parse(_config["Jwt:ExpiresInDays"] ?? "30");
 

@@ -1,4 +1,3 @@
-using HumanitarianApp.Core.Entities;
 using HumanitarianApp.Infrastructure.Data;
 using Microsoft.EntityFrameworkCore;
 
@@ -14,7 +13,7 @@ public static class PreferenceEndpoints
         // Retourne les préférences actuelles de l'utilisateur (thèmes + cause).
         group.MapGet("/", async (HttpContext ctx, AppDbContext db) =>
         {
-            var userId = GetUserId(ctx);
+            var userId = ctx.GetUserId();
             if (userId is null) return Results.Unauthorized();
 
             var pref = await db.UserPreferences
@@ -46,20 +45,24 @@ public static class PreferenceEndpoints
             HttpContext ctx,
             AppDbContext db) =>
         {
-            var userId = GetUserId(ctx);
+            var userId = ctx.GetUserId();
             if (userId is null) return Results.Unauthorized();
 
+            if (req.ThemeIds is null)
+                return Results.BadRequest(new { message = "Liste de thèmes manquante." });
+
+            var themeIds = req.ThemeIds.Distinct().ToArray();
+
             // Vérifie que les thèmes envoyés existent bien en base
-            if (req.ThemeIds.Length > 0)
+            if (themeIds.Length > 0)
             {
                 var validThemeIds = await db.QuizThemes
-                    .Where(t => req.ThemeIds.Contains(t.Id))
+                    .Where(t => themeIds.Contains(t.Id))
                     .Select(t => t.Id)
                     .ToListAsync();
 
-                var invalidIds = req.ThemeIds.Except(validThemeIds).ToArray();
-                if (invalidIds.Length > 0)
-                    return Results.BadRequest(new { message = $"Invalid theme IDs: {string.Join(", ", invalidIds)}" });
+                if (validThemeIds.Count != themeIds.Length)
+                    return Results.BadRequest(new { message = "Un des thèmes choisis n'existe plus." });
             }
 
             // Vérifie que la cause existe et est active (si fournie)
@@ -69,37 +72,28 @@ public static class PreferenceEndpoints
                     .AnyAsync(c => c.Id == req.CauseId && c.IsActive);
 
                 if (!causeExists)
-                    return Results.BadRequest(new { message = "Cause not found or inactive." });
+                    return Results.BadRequest(new { message = "Cette cause n'est plus disponible." });
             }
 
             // Upsert : met à jour si déjà existant, crée sinon
-            var pref = await db.UserPreferences.FirstOrDefaultAsync(p => p.UserId == userId);
+            // (en une requête : deux envois simultanés ne provoquent pas d'erreur de doublon)
+            await db.Database.ExecuteSqlAsync($"""
+                INSERT INTO "UserPreferences" ("UserId", "ThemeIds", "CauseId")
+                VALUES ({userId}, {themeIds}, {req.CauseId})
+                ON CONFLICT ("UserId") DO UPDATE
+                SET "ThemeIds" = EXCLUDED."ThemeIds", "CauseId" = EXCLUDED."CauseId"
+                """);
 
-            if (pref is null)
-            {
-                pref = new UserPreference { UserId = userId };
-                db.UserPreferences.Add(pref);
-            }
-
-            pref.ThemeIds = req.ThemeIds;
-            pref.CauseId = req.CauseId;
-
-            await db.SaveChangesAsync();
-
-            return Results.Ok(new { message = "Preferences saved." });
+            return Results.Ok(new { message = "Préférences enregistrées." });
         });
 
         return app;
     }
-
-    private static string? GetUserId(HttpContext ctx) =>
-        ctx.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value
-        ?? ctx.User.FindFirst("sub")?.Value;
 }
 
 // ── Request / Response DTOs ───────────────────────────────────────────────────
 
-record SetPreferenceRequest(int[] ThemeIds, int? CauseId);
+record SetPreferenceRequest(int[]? ThemeIds, int? CauseId);
 
 record CauseSummaryDto(int Id, string Name, int OngId, string OngName);
 record PreferenceDto(int[] ThemeIds, CauseSummaryDto? Cause);

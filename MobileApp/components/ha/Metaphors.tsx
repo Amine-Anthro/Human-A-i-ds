@@ -85,7 +85,12 @@ export function SmileFace({ size = 120 }: IconProps) {
 }
 
 // ── Sparkline used on the ONG-detail community impact card ───────────────
-export function ImpactSparkline({ height = 60 }: { height?: number }) {
+// Draws the real monthly totals (oldest first). Needs at least two points.
+export function ImpactSparkline({ values, height = 60 }: { values: number[]; height?: number }) {
+  const max = Math.max(...values, Number.EPSILON);
+  const line = values
+    .map((v, i) => `${i === 0 ? 'M' : 'L'}${(i / (values.length - 1)) * 280} ${56 - (v / max) * 52}`)
+    .join(' ');
   return (
     <Svg viewBox="0 0 280 60" width="100%" height={height}>
       <Defs>
@@ -95,11 +100,11 @@ export function ImpactSparkline({ height = 60 }: { height?: number }) {
         </LinearGradient>
       </Defs>
       <Path
-        d="M0 50 L20 45 L40 48 L60 38 L80 40 L100 28 L120 30 L140 22 L160 24 L180 16 L200 18 L220 12 L240 10 L260 6 L280 4 L280 60 L0 60 Z"
+        d={`${line} L280 60 L0 60 Z`}
         fill="url(#hagrad)" opacity={0.25}
       />
       <Path
-        d="M0 50 L20 45 L40 48 L60 38 L80 40 L100 28 L120 30 L140 22 L160 24 L180 16 L200 18 L220 12 L240 10 L260 6 L280 4"
+        d={line}
         stroke={HA.terra} strokeWidth={2.2} fill="none" strokeLinecap="round"
       />
     </Svg>

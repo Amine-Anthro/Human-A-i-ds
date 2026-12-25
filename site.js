@@ -11,8 +11,9 @@
   // L'URL de l'API peut être surchargée AVANT le chargement de ce script :
   //   <script>window.HA_API_URL = 'https://api.human-aids.org'</script>
   //   <script src="site.js"></script>
-  // Sinon, on tape par défaut l'API locale en dev.
-  const API_URL = window.HA_API_URL || 'http://localhost:5100';
+  // Sinon : API locale quand la page est ouverte en local, API de production ailleurs.
+  const isLocal = ['', 'localhost', '127.0.0.1'].includes(location.hostname);
+  const API_URL = window.HA_API_URL || (isLocal ? 'http://localhost:5100' : 'https://api.human-aids.org');
 
   // ── Formats français ──────────────────────────────────────────────────────
   // Espace fine insécable comme séparateur de milliers, virgule décimale.
@@ -20,11 +21,16 @@
     style: 'currency', currency: 'EUR',
     minimumFractionDigits: 2, maximumFractionDigits: 2,
   });
+  // Une pub rapporte une fraction de centime : sous 1 €, deux décimales afficheraient 0,00 €.
+  const smallEuroFmt = new Intl.NumberFormat('fr-FR', {
+    style: 'currency', currency: 'EUR',
+    minimumFractionDigits: 4, maximumFractionDigits: 4,
+  });
   const numFmt = new Intl.NumberFormat('fr-FR');
 
   function formatEuros(n) {
     if (n == null || isNaN(n)) return '0,00 €';
-    return euroFmt.format(n);
+    return (n > 0 && n < 1 ? smallEuroFmt : euroFmt).format(n);
   }
 
   function formatNumber(n) {
@@ -39,7 +45,7 @@
     return r.json();
   }
 
-  // Récupère les stats communautaires (total reversé, breakdown par ONG).
+  // Récupère les stats communautaires (total généré, breakdown par ONG).
   // Cache simple en mémoire pendant 30 s pour ne pas marteler le backend
   // si plusieurs blocs de la même page consomment ces données.
   let statsCache = null;
@@ -66,10 +72,10 @@
   // Pour chaque élément avec l'attribut `data-ha-bind="cleAttendue"`,
   // remplace son textContent par la valeur correspondante des stats.
   // Clés supportées :
-  //   total-euros            → total cumulé reversé
-  //   today-euros            → reversé aujourd'hui
+  //   total-euros            → total cumulé généré
+  //   today-euros            → généré aujourd'hui
   //   contributors-count     → nombre de contributeurs uniques
-  //   ong:<short>:euros      → euros reversés à une ONG (ex. ong:PAM:euros)
+  //   ong:<short>:euros      → euros générés pour une ONG (ex. ong:PAM:euros)
   //   ong:<short>:units      → unités métaphore d'une ONG
   //
   // Avantage : les pages n'écrivent pas de JS spécifique, elles posent juste
@@ -102,6 +108,32 @@
     }
   }
 
+  // ── Liens vers l'API ──────────────────────────────────────────────────────
+  // `<a data-ha-api="/api/…">` : le lien suit l'API utilisée par la page.
+  function linkApi() {
+    document.querySelectorAll('[data-ha-api]').forEach(a => { a.href = API_URL + a.dataset.haApi; });
+  }
+
+  // ── Menu mobile ───────────────────────────────────────────────────────────
+  function initMenu() {
+    const burger = document.querySelector('.nav-burger');
+    if (!burger) return;
+    const nav = burger.closest('nav');
+    const toggle = open => {
+      nav.classList.toggle('open', open);
+      burger.setAttribute('aria-expanded', String(open));
+    };
+    burger.addEventListener('click', () => toggle(!nav.classList.contains('open')));
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') toggle(false); });
+    document.addEventListener('click', e => { if (!nav.contains(e.target)) toggle(false); });
+  }
+
+  function init() {
+    initMenu();
+    linkApi();
+    hydrate();
+  }
+
   // ── Exposition publique ───────────────────────────────────────────────────
   window.HA = {
     API_URL,
@@ -110,11 +142,11 @@
     hydrate,
   };
 
-  // Hydrate automatiquement quand le DOM est prêt. Les pages qui veulent
+  // Démarre automatiquement quand le DOM est prêt. Les pages qui veulent
   // un contrôle plus fin peuvent appeler `HA.hydrate()` ou les fetchs eux-mêmes.
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', hydrate);
+    document.addEventListener('DOMContentLoaded', init);
   } else {
-    hydrate();
+    init();
   }
 })();

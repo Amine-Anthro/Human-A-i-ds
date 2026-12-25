@@ -44,32 +44,42 @@ public static class OngEndpoints
         // ── GET /api/ongs/{id}/contributions ───────────────────────────────
         // Retourne le total des contributions reversées à une ONG.
         // Utilisé sur la page de transparence publique du site web.
-        group.MapGet("/{id}/contributions", async (int id, AppDbContext db) =>
+        group.MapGet("/{id:int}/contributions", async (int id, AppDbContext db, IConfiguration config) =>
         {
             var ong = await db.Ongs.FindAsync(id);
             if (ong is null) return Results.NotFound();
 
+            var includeSimulated = config.GetValue<bool>("PublicStats:IncludeSimulated");
+
             // Agrège les contributions par mois pour afficher un historique
-            var monthlySummary = await db.Contributions
-                .Where(c => c.OngId == id)
+            var months = await db.Contributions
+                .Where(c => c.OngId == id && (includeSimulated || !c.IsSimulated))
                 .GroupBy(c => new { c.Date.Year, c.Date.Month })
-                .Select(g => new MonthlyContributionDto(
+                .Select(g => new
+                {
                     g.Key.Year,
                     g.Key.Month,
-                    g.Sum(c => c.AmountMillicents),
-                    g.Count(c => c.AdType == "banner"),
-                    g.Count(c => c.AdType == "rewarded_video")
-                ))
+                    TotalMillicents = g.Sum(c => (long)c.AmountMillicents),
+                    BannerCount = g.Count(c => c.AdType == "banner"),
+                    RewardedVideoCount = g.Count(c => c.AdType == "rewarded_video"),
+                })
                 .OrderByDescending(m => m.Year).ThenByDescending(m => m.Month)
                 .ToListAsync();
 
-            var totalCents = monthlySummary.Sum(m => m.TotalAmountCents);
+            var history = months
+                .Select(m => new MonthlyContributionDto(
+                    m.Year, m.Month, ToEuros(m.TotalMillicents), m.BannerCount, m.RewardedVideoCount))
+                .ToList();
 
-            return Results.Ok(new OngContributionsDto(id, ong.Name, totalCents, monthlySummary));
+            return Results.Ok(new OngContributionsDto(
+                id, ong.Name, ToEuros(months.Sum(m => m.TotalMillicents)), history));
         });
 
         return app;
     }
+
+    // 1 euro = 100 centimes = 100 000 millicents
+    private static double ToEuros(long millicents) => Math.Round(millicents / 100_000.0, 4);
 }
 
 // ── Request / Response DTOs ───────────────────────────────────────────────────
@@ -91,9 +101,9 @@ record OngDto(
 record MonthlyContributionDto(
     int Year,
     int Month,
-    int TotalAmountCents,   // En centimes pour éviter les erreurs d'arrondi flottants
+    double TotalEuros,
     int BannerCount,
     int RewardedVideoCount
 );
 
-record OngContributionsDto(int OngId, string OngName, int TotalAmountCents, List<MonthlyContributionDto> History);
+record OngContributionsDto(int OngId, string OngName, double TotalEuros, List<MonthlyContributionDto> History);

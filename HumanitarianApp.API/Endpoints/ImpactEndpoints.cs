@@ -17,13 +17,13 @@ public static class ImpactEndpoints
         //   - Breakdown par défi pour le dashboard
         group.MapGet("/impact", async (HttpContext ctx, AppDbContext db) =>
         {
-            var userId = GetUserId(ctx);
+            var userId = ctx.GetUserId();
             if (userId is null) return Results.Unauthorized();
 
             // Impact total cumulé sur tous les jours
             var totalMillicents = await db.UserDailyProgresses
                 .Where(p => p.UserId == userId)
-                .SumAsync(p => p.ImpactMillicents);
+                .SumAsync(p => (long)p.ImpactMillicents);
 
             // Impact du jour uniquement (pour afficher la progression journalière)
             var today = DateOnly.FromDateTime(DateTime.UtcNow);
@@ -38,7 +38,9 @@ public static class ImpactEndpoints
                     .ThenInclude(c => c!.Ong)
                 .FirstOrDefaultAsync(p => p.UserId == userId);
 
-            // Calcule les unités de métaphore totales
+            // Unités de métaphore de l'ONG actuelle, calculées sur les seules contributions qui lui
+            // ont été attribuées : changer d'ONG ne transforme pas les anciens dons.
+            double ongEuros = 0;
             double totalUnits = 0;
             double todayUnits = 0;
             string metaphorType = "rice";
@@ -47,10 +49,19 @@ public static class ImpactEndpoints
             if (preference?.Cause?.Ong is not null)
             {
                 var ong = preference.Cause.Ong;
-                totalUnits = Math.Round(totalMillicents * ong.UnitsPerMillicent);
-                todayUnits = Math.Round(todayMillicents * ong.UnitsPerMillicent);
+                var ongMillicents = await db.Contributions
+                    .Where(c => c.UserId == userId && c.OngId == ong.Id)
+                    .GroupBy(c => c.Date == today)
+                    .Select(g => new { IsToday = g.Key, Total = g.Sum(c => (long)c.AmountMillicents) })
+                    .ToListAsync();
+                var ongTotal = ongMillicents.Sum(g => g.Total);
+                var ongToday = ongMillicents.Where(g => g.IsToday).Sum(g => g.Total);
+
+                ongEuros = Math.Round(ongTotal / 100_000.0, 4);
+                totalUnits = Math.Round(ongTotal * ong.UnitsPerMillicent, 1);
+                todayUnits = Math.Round(ongToday * ong.UnitsPerMillicent, 1);
                 metaphorType = ong.MetaphorType;
-                metaphorLabel = totalUnits <= 1
+                metaphorLabel = totalUnits < 2
                     ? ong.MetaphorLabelSingular
                     : ong.MetaphorLabelPlural;
             }
@@ -73,13 +84,15 @@ public static class ImpactEndpoints
                 MetaphorType: metaphorType,
                 MetaphorLabel: metaphorLabel,
 
-                // Euros (1 centime = 10 millicents, 1 euro = 100 centimes = 100 000 millicents)
+                // Euros (1 centime = 1 000 millicents, 1 euro = 100 centimes = 100 000 millicents)
                 TotalEuros: Math.Round(totalMillicents / 100_000.0, 4),
                 TodayEuros: Math.Round(todayMillicents / 100_000.0, 4),
+                OngEuros: ongEuros,
 
                 // Cause choisie
                 CauseName: preference?.Cause?.Name,
                 OngName: preference?.Cause?.Ong?.Name,
+                OngShortName: preference?.Cause?.Ong?.ShortName,
 
                 // Stats
                 TotalQuizCompleted: completedCounts.Count(c => c.QuizCompleted),
@@ -93,7 +106,7 @@ public static class ImpactEndpoints
         // Utilisé pour le graphique d'évolution dans le profil.
         group.MapGet("/impact/history", async (HttpContext ctx, AppDbContext db) =>
         {
-            var userId = GetUserId(ctx);
+            var userId = ctx.GetUserId();
             if (userId is null) return Results.Unauthorized();
 
             var thirtyDaysAgo = DateOnly.FromDateTime(DateTime.UtcNow.AddDays(-30));
@@ -116,10 +129,6 @@ public static class ImpactEndpoints
 
         return app;
     }
-
-    private static string? GetUserId(HttpContext ctx) =>
-        ctx.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value
-        ?? ctx.User.FindFirst("sub")?.Value;
 }
 
 // ── Response DTOs ─────────────────────────────────────────────────────────────
@@ -131,8 +140,10 @@ record ImpactResponse(
     string MetaphorLabel,
     double TotalEuros,
     double TodayEuros,
+    double OngEuros,          // part attribuée à l'ONG actuelle
     string? CauseName,
     string? OngName,
+    string? OngShortName,
     int TotalQuizCompleted,
     int TotalWordleCompleted,
     int TotalMemoryCompleted

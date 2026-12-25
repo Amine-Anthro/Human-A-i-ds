@@ -11,14 +11,27 @@ import {
   TextStyle, ViewStyle, KeyboardTypeOptions, TextInputProps,
   ActivityIndicator,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { HA, haFonts, haShadow } from '../../theme/ha';
 
 // ── HAShell ────────────────────────────────────────────────────────────────
 // Full-bleed page container with warm sand background. `pad` accepts a single
 // number or a [v,h] / [t,h,b] tuple — mirrors the HTML `pad="56px 22px 28px"`.
 type Pad = number | [number, number] | [number, number, number, number];
-function resolvePad(pad: Pad | undefined): ViewStyle {
-  if (pad == null) return { paddingTop: 56, paddingHorizontal: 22, paddingBottom: 28 };
+
+// Marges d'écran tenant compte de l'encoche et de la barre système (Android edge-to-edge,
+// indicateur d'accueil iOS). Utilisé par tous les écrans.
+export function useScreenPadding(): ViewStyle {
+  const insets = useSafeAreaInsets();
+  return {
+    paddingTop: Math.max(insets.top + 16, 40),
+    paddingHorizontal: 22,
+    paddingBottom: insets.bottom + 28,
+  };
+}
+
+function resolvePad(pad: Pad | undefined, screen: ViewStyle): ViewStyle {
+  if (pad == null) return screen;
   if (typeof pad === 'number') return { padding: pad };
   if (pad.length === 2) return { paddingVertical: pad[0], paddingHorizontal: pad[1] };
   return {
@@ -36,10 +49,10 @@ export function HAShell({
   scroll?: boolean;
   contentStyle?: ViewStyle;
 }) {
-  const padStyle = resolvePad(pad);
+  const padStyle = resolvePad(pad, useScreenPadding());
   const Content = scroll ? ScrollView : View;
   const inner = scroll
-    ? { contentContainerStyle: [{ flexGrow: 1 }, padStyle, contentStyle] }
+    ? { keyboardShouldPersistTaps: 'handled', contentContainerStyle: [{ flexGrow: 1 }, padStyle, contentStyle] }
     : { style: [{ flex: 1 }, padStyle, contentStyle] };
   return (
     <View style={[styles.shell, { backgroundColor: bg }]}>
@@ -93,6 +106,8 @@ export function HAButton({
     <Pressable
       onPress={onPress}
       disabled={disabled || loading}
+      accessibilityRole="button"
+      accessibilityState={{ disabled: disabled || loading, busy: loading }}
       style={({ pressed }) => [
         styles.btn,
         {
@@ -215,7 +230,7 @@ export function StampIcon({
 // ── HAInput — labelled text input matching the design's offset-shadow style.
 export function HAInput({
   label, value, onChangeText, secureTextEntry, keyboardType, placeholder,
-  autoCapitalize = 'none',
+  autoCapitalize = 'none', autoComplete,
 }: {
   label: string;
   value: string;
@@ -224,6 +239,7 @@ export function HAInput({
   keyboardType?: KeyboardTypeOptions;
   placeholder?: string;
   autoCapitalize?: TextInputProps['autoCapitalize'];
+  autoComplete?: TextInputProps['autoComplete'];
 }) {
   return (
     <View style={{ gap: 6 }}>
@@ -237,6 +253,9 @@ export function HAInput({
         secureTextEntry={secureTextEntry}
         keyboardType={keyboardType}
         autoCapitalize={autoCapitalize}
+        autoComplete={autoComplete}
+        autoCorrect={false}
+        accessibilityLabel={label}
         placeholder={placeholder}
         placeholderTextColor={HA.mu}
         style={[
@@ -274,7 +293,7 @@ export function HAPill({
 // ── HAErrorBanner — small dashed banner reused everywhere errors surface ───
 export function HAErrorBanner({ message }: { message: string }) {
   return (
-    <View style={{
+    <View accessibilityRole="alert" style={{
       backgroundColor: HA.redBg,
       borderLeftWidth: 4, borderLeftColor: HA.red,
       paddingVertical: 10, paddingHorizontal: 12, borderRadius: 8,

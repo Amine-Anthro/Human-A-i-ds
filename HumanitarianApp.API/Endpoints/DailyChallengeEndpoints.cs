@@ -1,3 +1,5 @@
+using System.Globalization;
+using System.Text;
 using HumanitarianApp.Core.Entities;
 using HumanitarianApp.Infrastructure.Data;
 using Microsoft.EntityFrameworkCore;
@@ -12,6 +14,14 @@ public static class DailyChallengeEndpoints
     private const int BannerMillicents = 50;         // ≈ 0,05 centime par affichage
     private const int RewardedVideoMillicents = 500; // ≈ 0,5 centime par visionnage
 
+    // Un script qui jouerait en boucle ne peut pas gonfler les dons au-delà de ce plafond
+    private const int MaxCreditsPerDay = 10;
+
+    private const int WordleMaxAttempts = 6;
+
+    // Durée minimale plausible d'un Memory : l'app affiche chaque paire 0,9 s
+    private const double MemorySecondsPerPair = 0.8;
+
     public static IEndpointRouteBuilder MapDailyChallengeEndpoints(this IEndpointRouteBuilder app)
     {
         var group = app.MapGroup("/api/daily-challenges").WithTags("Daily Challenges").RequireAuthorization();
@@ -21,39 +31,18 @@ public static class DailyChallengeEndpoints
         // Crée la ligne UserDailyProgress du jour si elle n'existe pas encore.
         group.MapGet("/", async (HttpContext ctx, AppDbContext db) =>
         {
-            var userId = GetUserId(ctx);
+            var userId = ctx.GetUserId();
             if (userId is null) return Results.Unauthorized();
 
             var today = DateOnly.FromDateTime(DateTime.UtcNow);
 
-            // Récupère ou crée la progression du jour
-            var progress = await db.UserDailyProgresses
-                .FirstOrDefaultAsync(p => p.UserId == userId && p.Date == today);
+            await using var transaction = await db.Database.BeginTransactionAsync();
+            var progress = await db.LockDailyProgressAsync(userId, today);
+            await transaction.CommitAsync();
 
-            if (progress is null)
-            {
-                progress = new UserDailyProgress { UserId = userId, Date = today };
-                db.UserDailyProgresses.Add(progress);
-                await db.SaveChangesAsync();
-            }
-
-            // Rotation : index = (jour de l'année) % (nombre de mots en base)
             // Tous les utilisateurs ont le même contenu le même jour
-            var wordCount = await db.DailyWords.CountAsync();
-            DailyWord? dailyWord = null;
-            if (wordCount > 0)
-            {
-                var dayIndex = today.DayOfYear % wordCount;
-                dailyWord = await db.DailyWords.OrderBy(w => w.Id).Skip(dayIndex).FirstOrDefaultAsync();
-            }
-
-            var setCount = await db.MemoryCardSets.CountAsync();
-            MemoryCardSet? memorySet = null;
-            if (setCount > 0)
-            {
-                var setIndex = today.DayOfYear % setCount;
-                memorySet = await db.MemoryCardSets.OrderBy(s => s.Id).Skip(setIndex).FirstOrDefaultAsync();
-            }
+            var dailyWord = await GetDailyWordAsync(db, today);
+            var memorySet = await GetDailyMemorySetAsync(db, today);
 
             return Results.Ok(new DailyChallengesResponse(
                 today,
@@ -64,106 +53,101 @@ public static class DailyChallengeEndpoints
         });
 
         // ── GET /api/daily-challenges/wordle ───────────────────────────────
-        // Retourne la longueur du mot du jour (pas le mot — anti-triche).
-        // Les cartes sont mélangées côté front.
-        group.MapGet("/wordle", async (AppDbContext db) =>
+        // Retourne l'état de la partie du jour : longueur du mot, indice et tentatives
+        // déjà jouées (pour reprendre une partie quittée). Jamais le mot avant la fin.
+        group.MapGet("/wordle", async (HttpContext ctx, AppDbContext db) =>
         {
+            var userId = ctx.GetUserId();
+            if (userId is null) return Results.Unauthorized();
+
             var today = DateOnly.FromDateTime(DateTime.UtcNow);
-            var wordCount = await db.DailyWords.CountAsync();
+            var word = await GetDailyWordAsync(db, today);
+            if (word is null) return Results.NotFound(new { message = "Aucun mot disponible pour le moment." });
 
-            if (wordCount == 0)
-                return Results.NotFound(new { message = "No words available yet." });
+            var progress = await db.UserDailyProgresses
+                .FirstOrDefaultAsync(p => p.UserId == userId && p.Date == today);
 
-            var word = await db.DailyWords
-                .OrderBy(w => w.Id)
-                .Skip(today.DayOfYear % wordCount)
-                .FirstOrDefaultAsync();
+            var target = NormalizeWord(word.Word);
+            var guesses = progress?.WordleGuesses ?? [];
+            var isOver = IsWordleOver(guesses, target);
 
-            if (word is null) return Results.NotFound();
-
-            // On ne retourne PAS le mot — seulement sa longueur + l'indice optionnel
-            return Results.Ok(new { WordLength = word.Word.Length, word.Hint });
+            return Results.Ok(new WordleStateResponse(
+                today,
+                target.Length,
+                WordleMaxAttempts,
+                word.Hint,
+                guesses.Select(g => new WordleGuessDto(g, BuildWordleFeedback(g, target))).ToList(),
+                isOver,
+                IsSolved: guesses.Contains(target),
+                Solution: isOver ? target : null,
+                Completed: progress?.WordleCompleted ?? false
+            ));
         });
 
         // ── POST /api/daily-challenges/wordle/guess ────────────────────────
         // Valide une tentative de mot.
         // Retourne un feedback lettre par lettre (correct / présent / absent).
+        // Le serveur compte les tentatives : 6 maximum par jour.
         group.MapPost("/wordle/guess", async (
             WordleGuessRequest req,
             HttpContext ctx,
             AppDbContext db) =>
         {
-            var userId = GetUserId(ctx);
+            var userId = ctx.GetUserId();
             if (userId is null) return Results.Unauthorized();
 
             var today = DateOnly.FromDateTime(DateTime.UtcNow);
-            var wordCount = await db.DailyWords.CountAsync();
+            if (req.Date is { } date && date != today)
+                return Results.Conflict(new { message = "Un nouveau mot est disponible : rouvre le Wordle pour y jouer." });
 
-            if (wordCount == 0)
-                return Results.NotFound(new { message = "No words available yet." });
+            var word = await GetDailyWordAsync(db, today);
+            if (word is null) return Results.NotFound(new { message = "Aucun mot disponible pour le moment." });
 
-            var word = await db.DailyWords
-                .OrderBy(w => w.Id)
-                .Skip(today.DayOfYear % wordCount)
-                .FirstOrDefaultAsync();
+            var target = NormalizeWord(word.Word);
+            var guess = NormalizeWord(req.Guess ?? string.Empty);
 
-            if (word is null) return Results.NotFound();
+            if (guess.Length != target.Length || !guess.All(char.IsAsciiLetterUpper))
+                return Results.BadRequest(new { message = $"Le mot doit faire {target.Length} lettres." });
 
-            var target = word.Word.ToUpper();
-            var guess = req.Guess.ToUpper().Trim();
+            await using var transaction = await db.Database.BeginTransactionAsync();
+            var progress = await db.LockDailyProgressAsync(userId, today);
 
-            if (guess.Length != target.Length)
-                return Results.BadRequest(new { message = $"Word must be {target.Length} letters." });
+            if (IsWordleOver(progress.WordleGuesses, target))
+                return Results.Conflict(new { message = "La partie du jour est déjà terminée." });
+
+            progress.WordleGuesses = [.. progress.WordleGuesses, guess];
+            await db.SaveChangesAsync();
+            await transaction.CommitAsync();
 
             // Calcule le feedback lettre par lettre (même algo que Wordle officiel)
             // "correct"  = bonne lettre, bonne position (vert)
             // "present"  = bonne lettre, mauvaise position (jaune)
             // "absent"   = lettre absente (gris)
-            var feedback = BuildWordleFeedback(guess, target);
-            var isCorrect = guess == target;
-
-            return Results.Ok(new WordleGuessResponse(guess, feedback, isCorrect, isCorrect ? target : null));
-        });
-
-        // ── GET /api/daily-challenges/wordle/solution ─────────────────────
-        // Révèle le mot du jour (utilisé par le front après 6 tentatives ratées).
-        // Pas de protection "anti-triche" forte : comme la contribution est
-        // identique en cas de victoire ou défaite (l'utilisateur a vu les pubs),
-        // il n'y a aucun incitatif à cheater.
-        group.MapGet("/wordle/solution", async (AppDbContext db) =>
-        {
-            var today = DateOnly.FromDateTime(DateTime.UtcNow);
-            var wordCount = await db.DailyWords.CountAsync();
-
-            if (wordCount == 0)
-                return Results.NotFound(new { message = "No words available yet." });
-
-            var word = await db.DailyWords
-                .OrderBy(w => w.Id)
-                .Skip(today.DayOfYear % wordCount)
-                .FirstOrDefaultAsync();
-
-            if (word is null) return Results.NotFound();
-
-            return Results.Ok(new { Solution = word.Word.ToUpper() });
+            var isOver = IsWordleOver(progress.WordleGuesses, target);
+            return Results.Ok(new WordleGuessResponse(
+                guess,
+                BuildWordleFeedback(guess, target),
+                IsCorrect: guess == target,
+                isOver,
+                Solution: isOver ? target : null));
         });
 
         // ── GET /api/daily-challenges/memory ──────────────────────────────
-        // Retourne les cartes du Memory du jour, mélangées.
-        group.MapGet("/memory", async (AppDbContext db) =>
+        // Retourne les cartes du Memory du jour, mélangées, et note l'heure de départ.
+        group.MapGet("/memory", async (HttpContext ctx, AppDbContext db) =>
         {
+            var userId = ctx.GetUserId();
+            if (userId is null) return Results.Unauthorized();
+
             var today = DateOnly.FromDateTime(DateTime.UtcNow);
-            var setCount = await db.MemoryCardSets.CountAsync();
+            var set = await GetDailyMemorySetAsync(db, today);
+            if (set is null) return Results.NotFound(new { message = "Aucun jeu de cartes disponible pour le moment." });
 
-            if (setCount == 0)
-                return Results.NotFound(new { message = "No memory card sets available yet." });
-
-            var set = await db.MemoryCardSets
-                .OrderBy(s => s.Id)
-                .Skip(today.DayOfYear % setCount)
-                .FirstOrDefaultAsync();
-
-            if (set is null) return Results.NotFound();
+            await using var transaction = await db.Database.BeginTransactionAsync();
+            var progress = await db.LockDailyProgressAsync(userId, today);
+            progress.MemoryStartedAt = DateTime.UtcNow;
+            await db.SaveChangesAsync();
+            await transaction.CommitAsync();
 
             // Duplique chaque paire → 16 cartes pour une grille 4×4, mélangées
             var cards = set.Cards
@@ -177,99 +161,151 @@ public static class DailyChallengeEndpoints
 
         // ── POST /api/daily-challenges/{type}/complete ─────────────────────
         // Marque un défi comme complété + enregistre l'impact généré par la pub.
-        // Appelé par le front APRÈS que l'utilisateur a regardé la pub AdMob.
+        // Appelé par le front APRÈS que l'utilisateur a regardé la pub.
         // type = "quiz" | "wordle" | "memory"
+        //
+        // Le serveur exige une partie réellement terminée, et chaque partie ne rapporte
+        // qu'une fois. Rejouer un quiz ou un memory reste possible, jusqu'au plafond du jour.
+        //
+        // ATTENTION : le type de pub est déclaré par le client, donc invérifiable. Tant que
+        // le callback AdMob SSV n'existe pas, la contribution est marquée "simulée".
         group.MapPost("/{type}/complete", async (
             string type,
             CompleteChallengeRequest req,
             HttpContext ctx,
             AppDbContext db) =>
         {
-            var userId = GetUserId(ctx);
+            var userId = ctx.GetUserId();
             if (userId is null) return Results.Unauthorized();
 
             if (type is not ("quiz" or "wordle" or "memory"))
-                return Results.BadRequest(new { message = "Invalid type. Use: quiz, wordle, memory." });
+                return Results.BadRequest(new { message = "Type invalide. Valeurs possibles : quiz, wordle, memory." });
 
-            var today = DateOnly.FromDateTime(DateTime.UtcNow);
+            var adType = req.AdType ?? "banner";
+            if (adType is not ("banner" or "rewarded_video"))
+                return Results.BadRequest(new { message = "Type de pub invalide." });
 
-            var progress = await db.UserDailyProgresses
-                .FirstOrDefaultAsync(p => p.UserId == userId && p.Date == today);
+            var now = DateTime.UtcNow;
+            var today = DateOnly.FromDateTime(now);
 
-            if (progress is null)
-                return Results.BadRequest(new { message = "Start your daily challenges first." });
+            await using var transaction = await db.Database.BeginTransactionAsync();
+            var progress = await db.LockDailyProgressAsync(userId, today);
 
-            // Le défi est coché la 1re fois de la journée. Les replays suivants génèrent
-            // toujours une contribution (l'utilisateur a vu/regardé une pub), mais ne
-            // re-cochent pas le défi. Donc pas de 409 : on laisse passer.
-            var alreadyCompleted = type switch
+            if (progress.CreditsCount >= MaxCreditsPerDay)
+                return Results.Conflict(new { message = "Tu as atteint le maximum de dons pour aujourd'hui. Reviens demain !" });
+
+            var played = type switch
             {
-                "quiz"   => progress.QuizCompleted,
-                "wordle" => progress.WordleCompleted,
-                "memory" => progress.MemoryCompleted,
-                _        => false
+                "quiz"   => await ConsumeQuizAsync(db, userId, now),
+                "wordle" => !progress.WordleCompleted
+                            && await GetDailyWordAsync(db, today) is { } word
+                            && IsWordleOver(progress.WordleGuesses, NormalizeWord(word.Word)),
+                _        => await GetDailyMemorySetAsync(db, today) is { } set
+                            && progress.MemoryStartedAt is { } startedAt
+                            && (now - startedAt).TotalSeconds >= set.Cards.Count * MemorySecondsPerPair,
             };
 
-            if (!alreadyCompleted)
+            if (!played)
+                return Results.Conflict(new { message = "Aucune partie terminée à valider pour ce défi." });
+
+            switch (type)
             {
-                switch (type)
-                {
-                    case "quiz":   progress.QuizCompleted   = true; break;
-                    case "wordle": progress.WordleCompleted = true; break;
-                    case "memory": progress.MemoryCompleted = true; break;
-                }
+                case "quiz":   progress.QuizCompleted   = true; break;
+                case "wordle": progress.WordleCompleted = true; break;
+                case "memory": progress.MemoryCompleted = true; progress.MemoryStartedAt = null; break;
             }
 
-            // Impact basé sur le type de pub regardée
-            var impactMillicents = req.AdType == "rewarded_video"
-                ? RewardedVideoMillicents
+            // Récupère l'ONG de l'utilisateur pour enregistrer la contribution
+            var ong = await db.UserPreferences
+                .Where(p => p.UserId == userId && p.Cause != null)
+                .Select(p => p.Cause!.Ong)
+                .FirstOrDefaultAsync();
+
+            // Sans ONG choisie, le défi est validé mais aucun don ne peut être attribué
+            var impactMillicents = ong is null ? 0
+                : adType == "rewarded_video" ? RewardedVideoMillicents
                 : BannerMillicents;
 
-            progress.ImpactMillicents += impactMillicents;
-
-            // Récupère la cause de l'utilisateur pour enregistrer la contribution
-            // (+ ONG parente pour la métaphore d'impact)
-            var preference = await db.UserPreferences
-                .Include(p => p.Cause)
-                    .ThenInclude(c => c!.Ong)
-                .FirstOrDefaultAsync(p => p.UserId == userId);
-
-            if (preference?.Cause is not null)
+            if (ong is not null)
             {
+                progress.ImpactMillicents += impactMillicents;
+                progress.CreditsCount++;
                 db.Contributions.Add(new Contribution
                 {
                     UserId = userId,
-                    OngId = preference.Cause.OngId,
-                    AdType = req.AdType ?? "banner",
+                    OngId = ong.Id,
+                    AdType = adType,
                     AmountMillicents = impactMillicents,
                     Date = today,
+                    IsSimulated = true,
                 });
             }
 
             await db.SaveChangesAsync();
+            await transaction.CommitAsync();
 
-            // Calcule les unités de métaphore pour l'affichage immédiat
-            double units = 0;
-            string metaphorLabel = "";
-            if (preference?.Cause?.Ong is not null)
-            {
-                var ong = preference.Cause.Ong;
-                units = impactMillicents * ong.UnitsPerMillicent;
-                metaphorLabel = units <= 1
-                    ? ong.MetaphorLabelSingular
-                    : ong.MetaphorLabelPlural;
-            }
+            var units = Math.Round(impactMillicents * (ong?.UnitsPerMillicent ?? 0), 2);
 
             return Results.Ok(new CompleteChallengeResponse(
                 type,
                 impactMillicents,
-                Math.Round(units),
-                metaphorLabel,
+                impactMillicents / 100_000.0,
+                units,
+                ong is null ? "" : units < 2 ? ong.MetaphorLabelSingular : ong.MetaphorLabelPlural,
+                ong?.MetaphorType,
+                ong?.ShortName,
                 AllCompleted: progress.QuizCompleted && progress.WordleCompleted && progress.MemoryCompleted
             ));
         });
 
         return app;
+    }
+
+    // ── Contenu du jour ───────────────────────────────────────────────────────
+    // Rotation continue : index = (numéro absolu du jour) % (nombre d'éléments en base)
+
+    private static async Task<DailyWord?> GetDailyWordAsync(AppDbContext db, DateOnly date)
+    {
+        var count = await db.DailyWords.CountAsync();
+        return count == 0
+            ? null
+            : await db.DailyWords.OrderBy(w => w.Id).Skip(date.DayNumber % count).FirstOrDefaultAsync();
+    }
+
+    private static async Task<MemoryCardSet?> GetDailyMemorySetAsync(AppDbContext db, DateOnly date)
+    {
+        var count = await db.MemoryCardSets.CountAsync();
+        return count == 0
+            ? null
+            : await db.MemoryCardSets.OrderBy(s => s.Id).Skip(date.DayNumber % count).FirstOrDefaultAsync();
+    }
+
+    // ── Preuves de jeu ────────────────────────────────────────────────────────
+
+    // Consomme la dernière session de quiz terminée et pas encore créditée (24 h max,
+    // pour ne pas pénaliser une partie finie juste avant minuit UTC)
+    private static async Task<bool> ConsumeQuizAsync(AppDbContext db, string userId, DateTime now)
+    {
+        var since = now.AddHours(-24);
+        var session = await db.QuizSessions
+            .Where(s => s.UserId == userId && s.IsCompleted && !s.IsCredited && s.CompletedAt >= since)
+            .OrderByDescending(s => s.CompletedAt)
+            .FirstOrDefaultAsync();
+        if (session is null) return false;
+
+        session.IsCredited = true;
+        return true;
+    }
+
+    private static bool IsWordleOver(string[] guesses, string target) =>
+        guesses.Length >= WordleMaxAttempts || guesses.Contains(target);
+
+    // Majuscules sans accents : "Écrou" et "ECROU" sont le même mot
+    private static string NormalizeWord(string word)
+    {
+        var letters = word.Trim().Normalize(NormalizationForm.FormD)
+            .Where(c => CharUnicodeInfo.GetUnicodeCategory(c) != UnicodeCategory.NonSpacingMark);
+        return string.Concat(letters).ToUpperInvariant();
     }
 
     // ── Algorithme feedback Wordle ─────────────────────────────────────────────
@@ -309,10 +345,6 @@ public static class DailyChallengeEndpoints
 
         return feedback;
     }
-
-    private static string? GetUserId(HttpContext ctx) =>
-        ctx.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value
-        ?? ctx.User.FindFirst("sub")?.Value;
 }
 
 // ── Request / Response DTOs ───────────────────────────────────────────────────
@@ -328,18 +360,36 @@ record DailyChallengesResponse(
     MemoryChallengeDto? Memory
 );
 
-record WordleGuessRequest(string Guess);
+// Date = jour de la partie affichée, pour ne pas juger une tentative sur le mot du lendemain
+record WordleGuessRequest(string? Guess, DateOnly? Date);
+
+record WordleGuessDto(string Guess, string[] Feedback);
+
+record WordleStateResponse(
+    DateOnly Date,
+    int WordLength,
+    int MaxAttempts,
+    string? Hint,
+    List<WordleGuessDto> Guesses,
+    bool IsOver,
+    bool IsSolved,
+    string? Solution,
+    bool Completed
+);
 
 // Feedback = tableau de "correct" | "present" | "absent" pour chaque lettre
-// Solution = retournée uniquement si IsCorrect = true (révèle le mot en cas de victoire)
-record WordleGuessResponse(string Guess, string[] Feedback, bool IsCorrect, string? Solution);
+// Solution = retournée uniquement quand la partie est finie (victoire ou 6 échecs)
+record WordleGuessResponse(string Guess, string[] Feedback, bool IsCorrect, bool IsOver, string? Solution);
 
 record CompleteChallengeRequest(string? AdType);
 
 record CompleteChallengeResponse(
     string ChallengeType,
     int ImpactMillicents,
+    double ImpactEuros,
     double MetaphorUnits,
     string MetaphorLabel,
+    string? MetaphorType,
+    string? OngShortName,   // null si aucune ONG choisie → aucun don attribué
     bool AllCompleted
 );

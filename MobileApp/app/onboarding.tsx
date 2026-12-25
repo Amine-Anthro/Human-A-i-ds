@@ -55,46 +55,49 @@ export default function Onboarding() {
   const [selectedCauseId, setSelectedCauseId] = useState<number | null>(null);
   const [selectedThemes, setSelectedThemes] = useState<number[]>([]);
 
-  // Boot logic stays identical to the previous version — only visuals changed.
-  useEffect(() => {
-    (async () => {
-      const token = await getToken();
-      if (!token) {
-        setBootLoading(false);
-        return;
-      }
-      try {
-        const prefs = await preferencesApi.get();
-        const hasPrefs = (prefs.themeIds?.length ?? 0) > 0 || prefs.cause;
-        if (hasPrefs) {
-          router.replace('/(tabs)');
-          return;
-        }
-        await loadData();
-        setStep('ong');
-      } catch {
-        // Token invalide / réseau KO → on laisse l'user repartir du welcome
-      } finally {
-        setBootLoading(false);
-      }
-    })();
-  }, []);
-
   const loadData = async () => {
     const [t, o] = await Promise.all([quizApi.getThemes(), ongApi.getAll()]);
     setThemes(t);
     setOngs(o);
   };
 
+  // Reprend là où le compte en est : accueil si les préférences existent, sinon choix de l'ONG.
+  const resume = async () => {
+    const prefs = await preferencesApi.get();
+    const hasPrefs = (prefs.themeIds?.length ?? 0) > 0 || prefs.cause;
+    if (hasPrefs) {
+      router.replace('/(tabs)');
+      return;
+    }
+    await loadData();
+    setStep('ong');
+  };
+
+  useEffect(() => {
+    (async () => {
+      try {
+        if (await getToken()) await resume();
+      } catch (e: any) {
+        // Token invalide / réseau KO → on laisse l'user repartir du welcome
+        setError(e.message ?? 'Impossible de charger.');
+      } finally {
+        setBootLoading(false);
+      }
+    })();
+  }, []);
+
   const handleStart = async () => {
     setError(null);
     setBusy(true);
     try {
-      const data = await authApi.guest();
-      await saveToken(data.token);
-      await saveUser({ id: data.userId, isGuest: true, guestToken: data.guestToken });
-      await loadData();
-      setStep('ong');
+      // Ne crée un invité que s'il n'y a pas déjà un compte : sinon, réessayer après une
+      // coupure réseau remplaçait le compte existant par un nouveau, vide.
+      if (!(await getToken())) {
+        const data = await authApi.guest();
+        await saveToken(data.token);
+        await saveUser({ id: data.userId, isGuest: true, guestToken: data.guestToken });
+      }
+      await resume();
     } catch (e: any) {
       setError(e.message ?? 'Impossible de démarrer.');
     } finally {
@@ -146,7 +149,7 @@ export default function Onboarding() {
   // ── STEP WELCOME (board 02) ───────────────────────────────────────────────
   if (step === 'welcome') {
     return (
-      <HAShell>
+      <HAShell scroll>
         {/* Header — logo on the left, locale chip on the right */}
         <View style={styles.row}>
           <HALogo/>
@@ -171,7 +174,7 @@ export default function Onboarding() {
             </View>
             <View style={{ flex: 1 }}/>
             <View style={styles.phoneAdBanner}>
-              <Text style={styles.phoneAdText}>✦ +0,003 € reversés</Text>
+              <Text style={styles.phoneAdText}>✦ Un don généré</Text>
             </View>
           </View>
 
@@ -198,7 +201,7 @@ export default function Onboarding() {
           <Text style={styles.welcomePitchAccent}>Tu joues. Elle agit.</Text>
         </View>
 
-        <View style={{ flex: 1 }}/>
+        <View style={{ flex: 1, minHeight: 20 }}/>
 
         {error && <View style={{ marginBottom: 12 }}><HAErrorBanner message={error}/></View>}
 
@@ -219,13 +222,13 @@ export default function Onboarding() {
         <HATitle size={30} style={{ marginTop: 4 }}>
           Choisis ton <Italic>ONG</Italic>.
         </HATitle>
-        <Text style={styles.subtitle}>Tes revenus pub seront reversés à elle, chaque jour.</Text>
+        <Text style={styles.subtitle}>Les revenus pub de tes parties lui seront reversés.</Text>
 
         {error && <View style={{ marginTop: 12 }}><HAErrorBanner message={error}/></View>}
 
         <ScrollView
           style={{ flex: 1, marginTop: 16 }}
-          contentContainerStyle={{ gap: 12, paddingBottom: 8 }}
+          contentContainerStyle={{ gap: 12, paddingRight: 4, paddingBottom: 8 }}
           showsVerticalScrollIndicator={false}
         >
           {ongs.map(ong => {
@@ -287,7 +290,7 @@ export default function Onboarding() {
 
         <ScrollView
           style={{ flex: 1, marginTop: 16 }}
-          contentContainerStyle={{ gap: 10, paddingBottom: 8 }}
+          contentContainerStyle={{ gap: 10, paddingRight: 4, paddingBottom: 8 }}
           showsVerticalScrollIndicator={false}
         >
           {selectedOng?.activeCauses.map(c => {

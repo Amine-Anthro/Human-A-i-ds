@@ -6,13 +6,11 @@ import Svg, { Path, Circle } from 'react-native-svg';
 
 type IconProps = { color: ColorValue; size?: number };
 
-export function IconQuiz({ color, size = 22 }: IconProps) {
+export function IconHome({ color, size = 22 }: IconProps) {
   return (
     <Svg width={size} height={size} viewBox="0 0 22 22" fill="none">
-      <Circle cx={11} cy={11} r={8.5} stroke={color} strokeWidth={1.8}/>
-      <Path d="M8 9.5C8 7.5 9.5 6.5 11 6.5C12.5 6.5 14 7.5 14 9.5C14 11 11 11 11 13"
-        stroke={color} strokeWidth={1.8} strokeLinecap="round" fill="none"/>
-      <Circle cx={11} cy={16} r={1} fill={color}/>
+      <Path d="M3 10.5L11 3.5L19 10.5M5 9V18.5H17V9M9 18.5V13H13V18.5"
+        stroke={color} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round"/>
     </Svg>
   );
 }

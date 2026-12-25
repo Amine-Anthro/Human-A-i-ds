@@ -79,6 +79,7 @@
   /* Reward / metaphor cards */
   .meta-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; }
   @media (max-width: 820px) { .meta-grid { grid-template-columns: 1fr 1fr; } }
+  @media (max-width: 360px) { .meta-grid { grid-template-columns: 1fr; } }
   .meta-card {
     background: var(--card); border: 2px solid var(--brown);
     border-radius: var(--r-card); box-shadow: var(--shadow-hand);
@@ -94,17 +95,22 @@
   .meta-card .name { font-size: .85rem; font-weight: 600; margin-top: .35rem; }
   .meta-card .sub { font-size: .72rem; color: var(--mu); margin-top: .25rem; letter-spacing: 0.06em; text-transform: uppercase; }
 
-  /* FAQ-style accordion at the bottom (just visual, no JS) */
+  /* Accordéon du bas de page (HTML <details>) */
   .qna { display: flex; flex-direction: column; gap: .8rem; }
   .qna .q {
     background: var(--card); border: 1.8px solid var(--brown);
     border-radius: 14px; box-shadow: 2px 3px 0 var(--brown);
-    padding: 1.1rem 1.4rem; display: flex; justify-content: space-between; align-items: center;
-    cursor: pointer; transition: transform .15s;
   }
-  .qna .q:hover { transform: translateY(-1px); }
-  .qna .q .qt { font-family: 'Fraunces', serif; font-size: 1.1rem; color: var(--brown); }
-  .qna .q .plus { color: var(--terra); font-size: 1.4rem; font-weight: 300; }
+  .qna .q summary {
+    list-style: none; cursor: pointer; padding: 1.1rem 1.4rem;
+    display: flex; justify-content: space-between; align-items: center; gap: 1rem;
+    font-family: 'Fraunces', serif; font-size: 1.1rem; color: var(--brown);
+  }
+  .qna .q summary::-webkit-details-marker { display: none; }
+  .qna .q summary::after { content: '+'; color: var(--terra); font-size: 1.4rem; font-weight: 300; line-height: 1; transition: transform .25s ease; }
+  .qna .q[open] summary::after { transform: rotate(45deg); }
+  .qna .q p { padding: 0 1.4rem 1.2rem; font-size: .96rem; color: var(--brownS); line-height: 1.65; }
+  .qna .q a { color: var(--terra); font-weight: 600; }
 </style>
 </head>
 <body>
@@ -112,19 +118,20 @@
 <!-- ─── NAV ─── -->
 <nav class="nav">
   <a href="index.html" class="logo">Human A<b>(i)</b>ds</a>
-  <div class="nav-links">
+  <div class="nav-links" id="nav-links">
     <a href="manifeste.html">Manifeste</a>
     <a href="comment-ca-marche.html" class="active">Comment ça marche</a>
     <a href="ong-partenaires.html">ONG partenaires</a>
     <a href="transparence.html">Transparence</a>
     <a href="faq.html">FAQ</a>
   </div>
-  <a href="index.html#below" class="npill">Télécharger</a>
+  <a href="index.html#download" class="npill">Télécharger</a>
+  <button type="button" class="nav-burger" aria-label="Menu" aria-expanded="false" aria-controls="nav-links"><span></span></button>
 </nav>
 
 <!-- ─── HERO ─── -->
 <section class="page-hero">
-  <div class="wrap" style="display:grid; grid-template-columns: 1.2fr .9fr; gap: 4rem; align-items: end;">
+  <div class="wrap split" style="--cols: 1.2fr .9fr;">
     <div>
       <span class="eyebrow">La mécanique</span>
       <h1>Trois étapes, <i>aucune friction</i>. Voilà.</h1>
@@ -170,7 +177,7 @@
           géographie, climat, histoire, sciences. Tu apprends, tu progresses,
           tu reviens.
         </p>
-        <div class="meta">Durée moyenne · 3 min 40</div>
+        <div class="meta">Durée · 3 à 5 minutes</div>
       </div>
 
       <!-- STEP 2 — Coin -->
@@ -197,7 +204,7 @@
         </div>
         <h3>Une <i>pub</i> finance.</h3>
         <p>
-          Entre les questions, un format publicitaire court&nbsp;: bannière
+          À la fin de chaque défi, un format publicitaire court&nbsp;: bannière
           ou vidéo récompensée, servies par Google AdMob. Tu n'as
           rien à payer&nbsp;: c'est l'annonceur qui finance, comme sur
           n'importe quelle app gratuite — la différence, c'est où va l'argent.
@@ -357,11 +364,26 @@
     <h2>Les questions <i>qu'on me pose</i>.</h2>
 
     <div class="qna mt-4">
-      <div class="q"><span class="qt">Est-ce que je peux changer d'ONG quand je veux&nbsp;?</span><span class="plus">+</span></div>
-      <div class="q"><span class="qt">Mes données personnelles sont-elles revendues&nbsp;?</span><span class="plus">+</span></div>
-      <div class="q"><span class="qt">Comment savoir si l'argent arrive vraiment&nbsp;?</span><span class="plus">+</span></div>
-      <div class="q"><span class="qt">Quelle est la différence avec Lilo, Goodeed, etc.&nbsp;?</span><span class="plus">+</span></div>
-      <div class="q"><span class="qt">Est-ce que c'est déductible des impôts&nbsp;?</span><span class="plus">+</span></div>
+      <details class="q">
+        <summary>Est-ce que je peux changer d'ONG quand je veux&nbsp;?</summary>
+        <p>Oui, à tout moment, depuis l'onglet Causes de l'app. Les contributions déjà générées restent attribuées à l'ONG choisie à ce moment-là.</p>
+      </details>
+      <details class="q">
+        <summary>Mes données personnelles sont-elles revendues&nbsp;?</summary>
+        <p>Non, jamais. Le mode invité ne demande rien, et tu peux supprimer ton compte depuis ton profil. <a href="faq.html#donnees">Le détail des données collectées</a>.</p>
+      </details>
+      <details class="q">
+        <summary>Comment savoir si l'argent arrive vraiment&nbsp;?</summary>
+        <p>Aujourd'hui, aucun euro n'a encore été versé&nbsp;: la régie pub n'est pas branchée et aucune convention n'est signée. Quand les virements commenceront, chacun aura sa ligne publique sur la page <a href="transparence.html">Transparence</a>.</p>
+      </details>
+      <details class="q">
+        <summary>Quelle est la différence avec Lilo, Goodeed, etc.&nbsp;?</summary>
+        <p>L'idée est de la même famille&nbsp;: une publicité finance une cause. Ici, elle passe par des jeux quotidiens (quiz, Wordle, memory), et c'est toi qui choisis l'ONG et la cause.</p>
+      </details>
+      <details class="q">
+        <summary>Est-ce que c'est déductible des impôts&nbsp;?</summary>
+        <p>Non. Tu ne donnes pas d'argent&nbsp;: c'est l'annonceur qui paye. Il n'y a donc pas de reçu fiscal.</p>
+      </details>
     </div>
 
     <div class="center mt-4">
@@ -392,14 +414,7 @@
         <ul>
           <li><a href="faq.html">FAQ</a></li>
           <li><a href="ong-partenaires.html#contact">Me contacter</a></li>
-          <li><a href="#">Mentions légales</a></li>
-        </ul>
-      </div>
-      <div>
-        <h5>Suivre</h5>
-        <ul>
-          <li><a href="#">GitHub</a></li>
-          <li><a href="#">LinkedIn</a></li>
+          <li>Mentions légales (à venir)</li>
         </ul>
       </div>
     </div>
@@ -409,6 +424,8 @@
     </div>
   </div>
 </footer>
+
+<script src="site.js"></script>
 
 </body>
 </html>

@@ -8,7 +8,7 @@
 <link rel="stylesheet" href="site.css">
 <style>
   /* Hero stat strip */
-  .hero-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2rem; padding: 2.5rem 0 0; }
+  .hero-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2rem; padding-top: 2.5rem; }
   @media (max-width: 720px) { .hero-stats { grid-template-columns: 1fr; gap: 1rem; } }
 
   /* ONG cards — large editorial card per partner */
@@ -19,7 +19,7 @@
     padding: 2rem; display: grid; grid-template-columns: 110px 1fr 220px; gap: 2rem;
     align-items: center; position: relative; overflow: hidden;
   }
-  @media (max-width: 820px) { .ong-card { grid-template-columns: 80px 1fr; gap: 1.2rem; } .ong-card .ong-impact { grid-column: 1 / -1; border-top: 1.5px dashed rgba(44,26,14,.15); padding-top: 1.2rem; } }
+  @media (max-width: 820px) { .ong-card { grid-template-columns: 80px minmax(0, 1fr); gap: 1.2rem; padding: 1.4rem; } .ong-card .ong-impact { grid-column: 1 / -1; border-top: 1.5px dashed rgba(44,26,14,.15); padding-top: 1.2rem; } }
 
   .ong-emblem {
     width: 110px; height: 110px; border-radius: 18px;
@@ -27,6 +27,8 @@
     box-shadow: 2px 3px 0 var(--brown);
     display: flex; align-items: center; justify-content: center;
   }
+  .ong-emblem svg { max-width: 62%; height: auto; }
+  @media (max-width: 820px) { .ong-emblem { width: 80px; height: 80px; align-self: start; } .ong-body { min-width: 0; } }
   .ong-emblem.small { width: 80px; height: 80px; border-radius: 14px; }
 
   .ong-body .row { display: flex; gap: .6rem; align-items: center; flex-wrap: wrap; margin-bottom: .5rem; }
@@ -55,6 +57,7 @@
     display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 1rem;
   }
   @media (max-width: 820px) { .process { grid-template-columns: 1fr 1fr; } }
+  @media (max-width: 360px) { .process { grid-template-columns: 1fr; } }
   .process .item {
     background: var(--card); border: 1.5px solid var(--brown);
     border-radius: 14px; padding: 1.2rem; box-shadow: 2px 3px 0 var(--brown);
@@ -87,7 +90,7 @@
 <!-- ─── NAV ─── -->
 <nav class="nav">
   <a href="index.html" class="logo">Human A<b>(i)</b>ds</a>
-  <div class="nav-links">
+  <div class="nav-links" id="nav-links">
     <a href="manifeste.html">Manifeste</a>
     <a href="comment-ca-marche.html">Comment ça marche</a>
     <a href="ong-partenaires.html" class="active">ONG partenaires</a>
@@ -95,11 +98,12 @@
     <a href="faq.html">FAQ</a>
   </div>
   <a href="index.html#download" class="npill">Télécharger</a>
+  <button type="button" class="nav-burger" aria-label="Menu" aria-expanded="false" aria-controls="nav-links"><span></span></button>
 </nav>
 
 <!-- ─── HERO ─── -->
 <section class="page-hero">
-  <div class="wrap" style="display:grid; grid-template-columns: 1.3fr 1fr; gap: 4rem; align-items: end;">
+  <div class="wrap split" style="--cols: 1.3fr 1fr;">
     <div>
       <span class="eyebrow">Nos cibles de partenariat</span>
       <h1>Cinq ONG <i>de confiance</i>.<br>Choisies une par une.</h1>
@@ -115,7 +119,7 @@
   <div class="wrap hero-stats mt-4">
     <div class="stat">
       <div class="v"><i data-ha-bind="total-euros">0,00 €</i></div>
-      <div class="l">Reversés à ce jour</div>
+      <div class="l">Générés à ce jour</div>
     </div>
     <div class="stat">
       <div class="v"><i>5</i> ONG</div>
@@ -159,8 +163,8 @@
         </div>
         <div class="ong-impact">
           <div class="v" data-ha-bind="ong:PAM:euros">0,00 €</div>
-          <div class="l">Reversés via Human A(i)ds</div>
-          <div class="rate"><b data-ha-bind="ong:PAM:units">0 rations</b></div>
+          <div class="l">Générés via Human A(i)ds</div>
+          <div class="rate"><b data-ha-bind="ong:PAM:units">0 grain de riz</b></div>
         </div>
       </div>
 
@@ -184,8 +188,8 @@
         </div>
         <div class="ong-impact">
           <div class="v" data-ha-bind="ong:UNICEF:euros">0,00 €</div>
-          <div class="l">Reversés via Human A(i)ds</div>
-          <div class="rate"><b data-ha-bind="ong:UNICEF:units">0 L d'eau</b></div>
+          <div class="l">Générés via Human A(i)ds</div>
+          <div class="rate"><b data-ha-bind="ong:UNICEF:units">0 ml d'eau</b></div>
         </div>
       </div>
 
@@ -209,8 +213,8 @@
         </div>
         <div class="ong-impact">
           <div class="v" data-ha-bind="ong:MSF:euros">0,00 €</div>
-          <div class="l">Reversés via Human A(i)ds</div>
-          <div class="rate"><b data-ha-bind="ong:MSF:units">0 consultations</b></div>
+          <div class="l">Générés via Human A(i)ds</div>
+          <div class="rate"><b data-ha-bind="ong:MSF:units">0 comprimé</b></div>
         </div>
       </div>
 
@@ -234,8 +238,8 @@
         </div>
         <div class="ong-impact">
           <div class="v" data-ha-bind="ong:CICR:euros">0,00 €</div>
-          <div class="l">Reversés via Human A(i)ds</div>
-          <div class="rate"><b data-ha-bind="ong:CICR:units">0 messages</b></div>
+          <div class="l">Générés via Human A(i)ds</div>
+          <div class="rate"><b data-ha-bind="ong:CICR:units">0 lettre</b></div>
         </div>
       </div>
 
@@ -260,8 +264,8 @@
         </div>
         <div class="ong-impact">
           <div class="v" data-ha-bind="ong:HCR:euros">0,00 €</div>
-          <div class="l">Reversés via Human A(i)ds</div>
-          <div class="rate"><b data-ha-bind="ong:HCR:units">0 abris</b></div>
+          <div class="l">Générés via Human A(i)ds</div>
+          <div class="rate"><b data-ha-bind="ong:HCR:units">0 m² d'abri</b></div>
         </div>
       </div>
 
@@ -361,14 +365,7 @@
         <ul>
           <li><a href="faq.html">FAQ</a></li>
           <li><a href="ong-partenaires.html#contact">Me contacter</a></li>
-          <li><a href="#">Mentions légales</a></li>
-        </ul>
-      </div>
-      <div>
-        <h5>Suivre</h5>
-        <ul>
-          <li><a href="#">GitHub</a></li>
-          <li><a href="#">LinkedIn</a></li>
+          <li>Mentions légales (à venir)</li>
         </ul>
       </div>
     </div>

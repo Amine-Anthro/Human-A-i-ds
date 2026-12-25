@@ -1,11 +1,13 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
-  View, Text, StyleSheet, TouchableOpacity,
-  ActivityIndicator, Dimensions,
+  View, Text, StyleSheet, Pressable,
+  ActivityIndicator, ScrollView, useWindowDimensions,
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { challengesApi } from '../../services/api';
-import RewardedVideoPrompt from '../../components/RewardedVideoPrompt';
+import ChallengeCredit from '../../components/ChallengeCredit';
+import { HA, haFonts, haShadow } from '../../theme/ha';
+import { HAButton, HAErrorBanner, HATitle, Italic } from '../../components/ha';
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -21,21 +23,27 @@ type Phase = 'loading' | 'playing' | 'won' | 'error';
 
 // ── Constantes ────────────────────────────────────────────────────────────────
 
-const SCREEN_WIDTH = Dimensions.get('window').width;
-const CARD_SIZE = (SCREEN_WIDTH - 40 - 18) / 4; // 4 colonnes, padding 20 de chaque côté, gap 6
+const COLUMNS = 4;
+const GAP = 6;
+const PADDING = 20;
+const MAX_GRID_WIDTH = 440;
 
 // ── Composant principal ───────────────────────────────────────────────────────
 
 export default function MemoryGame() {
   const router = useRouter();
+  const { width } = useWindowDimensions();
+  const gridWidth = Math.min(width - PADDING * 2, MAX_GRID_WIDTH);
+  // Arrondi vers le bas : un pixel de trop ferait passer la 4e carte à la ligne
+  const cardSize = Math.floor((gridWidth - GAP * (COLUMNS - 1)) / COLUMNS);
 
   const [phase, setPhase] = useState<Phase>('loading');
+  const [error, setError] = useState('');
   const [cards, setCards] = useState<Card[]>([]);
   const [states, setStates] = useState<CardState[]>([]);
   const [flipped, setFlipped] = useState<number[]>([]); // indices des cartes retournées (max 2)
   const [moves, setMoves] = useState(0);
-  const [locked, setLocked] = useState(false); // empêche de cliquer pendant l'animation
-  const [showAdPrompt, setShowAdPrompt] = useState(false);
+  const flipTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Charge les cartes du Memory du jour
   useEffect(() => {
@@ -45,79 +53,48 @@ export default function MemoryGame() {
         setStates(Array(data.cards.length).fill('hidden'));
         setPhase('playing');
       })
-      .catch(() => setPhase('error'));
+      .catch((e: any) => {
+        setError(e.message ?? 'Impossible de charger le Memory.');
+        setPhase('error');
+      });
+    return () => { if (flipTimer.current) clearTimeout(flipTimer.current); };
   }, []);
 
   // Gère le clic sur une carte
   const handleCardPress = (index: number) => {
-    if (locked) return;
-    if (states[index] !== 'hidden') return;
-    if (flipped.includes(index)) return;
-    if (flipped.length === 2) return;
+    if (states[index] !== 'hidden' || flipped.length === 2) return;
 
     const newFlipped = [...flipped, index];
-
-    // Retourne la carte
-    setStates(prev => {
-      const next = [...prev];
-      next[index] = 'flipped';
-      return next;
-    });
+    setStates(prev => prev.map((s, i) => (i === index ? 'flipped' : s)));
     setFlipped(newFlipped);
 
     // Si c'est la 2ème carte retournée → vérifie la paire
     if (newFlipped.length === 2) {
-      setLocked(true);
       setMoves(m => m + 1);
 
       const [a, b] = newFlipped;
-      const isMatch = cards[a].label === cards[b].label;
+      const result: CardState = cards[a].label === cards[b].label ? 'matched' : 'hidden';
 
-      setTimeout(() => {
-        setStates(prev => {
-          const next = [...prev];
-          if (isMatch) {
-            next[a] = 'matched';
-            next[b] = 'matched';
-          } else {
-            next[a] = 'hidden';
-            next[b] = 'hidden';
-          }
-          return next;
-        });
+      flipTimer.current = setTimeout(() => {
+        setStates(prev => prev.map((s, i) => (i === a || i === b ? result : s)));
         setFlipped([]);
-        setLocked(false);
       }, 900);
     }
   };
 
   // Vérifie si toutes les paires sont trouvées
   useEffect(() => {
-    if (phase !== 'playing' || cards.length === 0) return;
-    const allMatched = states.length > 0 && states.every(s => s === 'matched');
-    if (allMatched) {
+    if (phase === 'playing' && states.length > 0 && states.every(s => s === 'matched')) {
       setPhase('won');
-      // Le prompt "Double ta contribution" s'ouvre ; il appellera complete()
-      setShowAdPrompt(true);
     }
-  }, [states]);
-
-  // Appelé par le modal : enregistre la contribution avec le bon adType
-  const handleAdChoice = async (adType: 'banner' | 'rewarded_video') => {
-    setShowAdPrompt(false);
-    try {
-      await challengesApi.complete('memory', adType);
-    } catch {
-      // Non-bloquant
-    }
-  };
+  }, [phase, states]);
 
   // ── Rendu ──────────────────────────────────────────────────────────────────
 
   if (phase === 'loading') {
     return (
       <View style={styles.centered}>
-        <ActivityIndicator size="large" color="#2e7d32" />
+        <ActivityIndicator size="large" color={HA.terra}/>
         <Text style={styles.loadingText}>Chargement du Memory…</Text>
       </View>
     );
@@ -126,10 +103,8 @@ export default function MemoryGame() {
   if (phase === 'error') {
     return (
       <View style={styles.centered}>
-        <Text style={styles.errorText}>Impossible de charger le Memory.</Text>
-        <TouchableOpacity style={styles.btnPrimary} onPress={() => router.back()}>
-          <Text style={styles.btnText}>Retour</Text>
-        </TouchableOpacity>
+        <HAErrorBanner message={error}/>
+        <HAButton onPress={() => router.back()}>Retour</HAButton>
       </View>
     );
   }
@@ -138,56 +113,54 @@ export default function MemoryGame() {
   const pairsTotal = cards.length / 2;
 
   return (
-    <View style={styles.container}>
+    <ScrollView contentContainerStyle={styles.container}>
       {/* Compteurs */}
-      <View style={styles.statsRow}>
-        <Text style={styles.stat}>{matchedCount}/{pairsTotal} paires</Text>
-        <Text style={styles.stat}>{moves} coups</Text>
+      <View style={[styles.statsRow, { width: gridWidth }]}>
+        <Text style={styles.stat}>{matchedCount} / {pairsTotal} paires</Text>
+        <Text style={styles.stat}>{moves} coup{moves > 1 ? 's' : ''}</Text>
       </View>
 
-      {/* Grille */}
-      <View style={styles.grid}>
-        {cards.map((card, index) => {
-          const state = states[index];
-          const isVisible = state === 'flipped' || state === 'matched';
-          return (
-            <TouchableOpacity
-              key={index}
-              style={[
-                styles.card,
-                isVisible && styles.cardFlipped,
-                state === 'matched' && styles.cardMatched,
-              ]}
-              onPress={() => handleCardPress(index)}
-              activeOpacity={0.7}
-              disabled={state !== 'hidden' || locked}
-            >
-              {isVisible ? (
-                <View style={styles.cardInner}>
-                  <Text style={styles.cardEmoji}>{card.emoji}</Text>
-                  <Text style={styles.cardLabel} numberOfLines={2}>{card.label}</Text>
-                </View>
-              ) : (
-                <Text style={styles.cardBack}>?</Text>
-              )}
-            </TouchableOpacity>
-          );
-        })}
-      </View>
-
-      {/* Victoire */}
+      {/* Victoire — au-dessus de la grille, pour rester visible sur petit écran */}
       {phase === 'won' && (
         <View style={styles.wonBox}>
-          <Text style={styles.wonTitle}>Toutes les paires trouvées !</Text>
-          <Text style={styles.wonSub}>En {moves} coups</Text>
-          <TouchableOpacity style={[styles.btnPrimary, { marginTop: 12 }]} onPress={() => router.back()}>
-            <Text style={styles.btnText}>Retour aux défis</Text>
-          </TouchableOpacity>
+          <HATitle size={26}>Toutes les paires <Italic>trouvées</Italic> !</HATitle>
+          <ChallengeCredit type="memory"/>
         </View>
       )}
 
-      <RewardedVideoPrompt visible={showAdPrompt} onComplete={handleAdChoice} />
-    </View>
+      {/* Grille */}
+      <View style={[styles.grid, { width: gridWidth }]}>
+        {cards.map((card, index) => {
+          const state = states[index];
+          const isVisible = state !== 'hidden';
+          return (
+            <Pressable
+              key={index}
+              style={[
+                styles.card,
+                { width: cardSize, height: cardSize },
+                isVisible && styles.cardFlipped,
+                state === 'matched' && styles.cardMatched,
+                !isVisible && haShadow(HA.brown, 2, 3),
+              ]}
+              onPress={() => handleCardPress(index)}
+              disabled={isVisible || flipped.length === 2}
+              accessibilityRole="button"
+              accessibilityLabel={isVisible ? card.label : `Carte ${index + 1}, face cachée`}
+            >
+              {isVisible ? (
+                <>
+                  <Text style={styles.cardEmoji}>{card.emoji}</Text>
+                  <Text style={styles.cardLabel} numberOfLines={1} adjustsFontSizeToFit>{card.label}</Text>
+                </>
+              ) : (
+                <Text style={styles.cardBack}>?</Text>
+              )}
+            </Pressable>
+          );
+        })}
+      </View>
+    </ScrollView>
   );
 }
 
@@ -195,57 +168,24 @@ export default function MemoryGame() {
 
 const styles = StyleSheet.create({
   centered: { flex: 1, justifyContent: 'center', alignItems: 'center', gap: 16, padding: 24 },
-  container: { flex: 1, padding: 20, gap: 16 },
+  container: { flexGrow: 1, alignItems: 'center', padding: PADDING, paddingBottom: 40, gap: 16 },
 
-  loadingText: { color: '#666', fontSize: 15 },
-  errorText: { fontSize: 16, color: '#c62828' },
+  loadingText: { color: HA.mu, fontSize: 14, fontFamily: haFonts.body },
 
   statsRow: { flexDirection: 'row', justifyContent: 'space-between' },
-  stat: { fontSize: 15, color: '#555', fontWeight: '600' },
+  stat: { fontSize: 15, color: HA.brownSoft, fontWeight: '600', fontFamily: haFonts.body },
 
-  grid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 6,
-  },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: GAP },
   card: {
-    width: CARD_SIZE,
-    height: CARD_SIZE,
-    borderRadius: 10,
-    backgroundColor: '#2e7d32',
-    justifyContent: 'center',
-    alignItems: 'center',
+    borderRadius: 10, borderWidth: 1.8, borderColor: HA.brown,
+    backgroundColor: HA.terra,
+    justifyContent: 'center', alignItems: 'center', padding: 3,
   },
-  cardFlipped: {
-    backgroundColor: '#fff',
-    borderWidth: 1.5,
-    borderColor: '#2e7d32',
-  },
-  cardMatched: {
-    backgroundColor: '#e8f5e9',
-    borderColor: '#66bb6a',
-  },
-  cardBack: { fontSize: 24, color: '#fff', fontWeight: '800' },
-  cardInner: { alignItems: 'center', gap: 2, padding: 4 },
+  cardFlipped: { backgroundColor: HA.card },
+  cardMatched: { backgroundColor: HA.greenBg, borderColor: HA.green },
+  cardBack: { fontFamily: haFonts.serif, fontSize: 24, color: HA.cream, fontWeight: '700' },
   cardEmoji: { fontSize: 26 },
-  cardLabel: { fontSize: 10, color: '#333', textAlign: 'center', fontWeight: '600' },
+  cardLabel: { fontSize: 10, color: HA.brown, textAlign: 'center', fontWeight: '600', fontFamily: haFonts.body },
 
-  wonBox: {
-    backgroundColor: '#e8f5e9',
-    borderRadius: 14,
-    padding: 20,
-    alignItems: 'center',
-    gap: 4,
-  },
-  wonTitle: { fontSize: 20, fontWeight: '800', color: '#2e7d32' },
-  wonSub: { fontSize: 14, color: '#555' },
-
-  btnPrimary: {
-    backgroundColor: '#2e7d32',
-    paddingVertical: 14,
-    borderRadius: 12,
-    alignItems: 'center',
-    width: '100%',
-  },
-  btnText: { color: '#fff', fontWeight: '700', fontSize: 16 },
+  wonBox: { width: '100%', maxWidth: MAX_GRID_WIDTH, alignItems: 'center', gap: 14 },
 });

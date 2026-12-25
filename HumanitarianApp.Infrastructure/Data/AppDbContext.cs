@@ -61,5 +61,19 @@ public class AppDbContext : IdentityDbContext<AppUser>
         builder.Entity<UserDailyProgress>()
             .HasIndex(p => new { p.UserId, p.Date })
             .IsUnique();
+
+        // Supprimer un compte n'efface pas l'argent déjà attribué à une ONG
+        builder.Entity<Contribution>()
+            .HasOne(c => c.User)
+            .WithMany(u => u.Contributions)
+            .HasForeignKey(c => c.UserId)
+            .OnDelete(DeleteBehavior.SetNull);
+
+        // Identity ne garantit l'unicité de l'email que côté application : deux inscriptions
+        // simultanées pouvaient créer un doublon, qui rend ensuite la connexion impossible.
+        builder.Entity<AppUser>()
+            .HasIndex(u => u.NormalizedEmail)
+            .HasDatabaseName("EmailIndex")
+            .IsUnique();
     }
 }

@@ -4,15 +4,15 @@ import {
   ActivityIndicator, ScrollView,
 } from 'react-native';
 import { useRouter } from 'expo-router';
-import { quizApi, challengesApi } from '../../services/api';
-import RewardedVideoPrompt from '../../components/RewardedVideoPrompt';
+import { quizApi } from '../../services/api';
+import ChallengeCredit from '../../components/ChallengeCredit';
 import { HA, haFonts, haShadow } from '../../theme/ha';
-import { HAEyebrow, HATitle, Italic, HAButton, HAErrorBanner } from '../../components/ha';
-import { SmileFace, MetaRice } from '../../components/ha/Metaphors';
+import { HAEyebrow, HATitle, HAButton, HAErrorBanner, useScreenPadding } from '../../components/ha';
+import { SmileFace } from '../../components/ha/Metaphors';
 
 // Quiz game — matches board 09 (question) and board 10 (Merci result).
 // One question at a time, A/B/C/D answers in the design's colored boxes,
-// saffron sponsored bottom strip showing the impact a click is generating.
+// saffron bottom strip reminding what finishing the quiz is for.
 
 type Question = {
   id: number;
@@ -41,10 +41,14 @@ const ANSWER_PALETTE = [
   { bg: HA.redBg,    br: HA.red },
 ];
 
+// Espace insécable avant ? ! : ; pour que le signe ne passe jamais seul à la ligne
+const fr = (text: string) => text.replace(/ ([?!:;])/g, '\u00A0$1');
+
 const LETTERS = ['A', 'B', 'C', 'D', 'E', 'F'];
 
 export default function QuizGame() {
   const router = useRouter();
+  const screenPadding = useScreenPadding();
 
   const [phase, setPhase] = useState<Phase>('loading');
   const [sessionId, setSessionId] = useState<number>(0);
@@ -56,7 +60,6 @@ export default function QuizGame() {
   const [score, setScore] = useState(0);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [showAdPrompt, setShowAdPrompt] = useState(false);
 
   useEffect(() => {
     quizApi.startSession()
@@ -65,21 +68,22 @@ export default function QuizGame() {
         setQuestions(data.questions);
         setPhase('question');
       })
-      .catch(() => setPhase('error'));
+      .catch((e: any) => {
+        setError(e?.message ?? 'Impossible de charger le quiz.');
+        setPhase('error');
+      });
   }, []);
 
   const currentQuestion = questions[currentIndex];
   const isLastQuestion = currentIndex === questions.length - 1;
 
-  const handleSelect = (answer: string) => {
-    if (selected !== null) return;
-    setSelected(answer);
-  };
-
   const handleNext = async () => {
     if (selected === null) return;
 
-    const newAnswers = [...answers, { questionId: currentQuestion.id, selectedAnswerText: selected }];
+    // Remplace la réponse à cette question si elle existe déjà (nouvel essai après une erreur réseau)
+    const newAnswers = [...answers.filter(a => a.questionId !== currentQuestion.id), {
+      questionId: currentQuestion.id, selectedAnswerText: selected,
+    }];
     setAnswers(newAnswers);
 
     if (!isLastQuestion) {
@@ -102,18 +106,6 @@ export default function QuizGame() {
     }
   };
 
-  const handleFinish = () => setShowAdPrompt(true);
-
-  const handleAdChoice = async (adType: 'banner' | 'rewarded_video') => {
-    setShowAdPrompt(false);
-    try {
-      await challengesApi.complete('quiz', adType);
-    } catch {
-      // Non-bloquant
-    }
-    router.back();
-  };
-
   // ── LOADING ────────────────────────────────────────────────────────────────
   if (phase === 'loading') {
     return (
@@ -130,7 +122,7 @@ export default function QuizGame() {
   if (phase === 'error') {
     return (
       <View style={{ flex: 1, backgroundColor: HA.sand, alignItems: 'center', justifyContent: 'center', padding: 24, gap: 16 }}>
-        <HAErrorBanner message="Impossible de charger le quiz."/>
+        <HAErrorBanner message={error ?? 'Impossible de charger le quiz.'}/>
         <HAButton onPress={() => router.back()}>Retour</HAButton>
       </View>
     );
@@ -141,7 +133,7 @@ export default function QuizGame() {
     return (
       <ScrollView
         style={{ flex: 1, backgroundColor: HA.sand }}
-        contentContainerStyle={{ paddingTop: 56, paddingHorizontal: 22, paddingBottom: 28 }}
+        contentContainerStyle={screenPadding}
       >
         {/* Soft saffron halo */}
         <View style={styles.resultHalo}/>
@@ -153,34 +145,13 @@ export default function QuizGame() {
           <Text style={styles.merci}>Merci.</Text>
 
           <Text style={styles.resultIntro}>
-            {score} bonne{score > 1 ? 's' : ''} réponse{score > 1 ? 's' : ''} sur {questions.length} — ton quiz vient de générer :
+            {score} bonne{score > 1 ? 's' : ''} réponse{score > 1 ? 's' : ''} sur {questions.length} · {Math.round((score / Math.max(questions.length, 1)) * 100)} %
           </Text>
         </View>
 
-        {/* Impact summary */}
-        <View style={[styles.impactCard, haShadow(HA.brown, 4, 5)]}>
-          <View style={styles.impactRow}>
-            <View style={styles.impactIconBox}>
-              <MetaRice size={44}/>
-            </View>
-            <View style={{ flex: 1 }}>
-              <HAEyebrow>Ton don du jour</HAEyebrow>
-              <HATitle size={26} style={{ marginTop: 4 }}>
-                <Italic>{score * 16} g</Italic> de riz
-              </HATitle>
-              <Text style={styles.impactSubtle}>
-                ≈ une ration pour un enfant aujourd'hui
-              </Text>
-            </View>
-          </View>
-
-          <View style={styles.divider}/>
-
-          <View style={styles.impactStats}>
-            <Stat label="Revenu pub" value={`${(score * 0.003).toFixed(3)} €`}/>
-            <Stat label="Bonnes réponses" value={`${score} / ${questions.length}`}/>
-            <Stat label="Précision" value={`${Math.round((score / Math.max(questions.length, 1)) * 100)} %`}/>
-          </View>
+        {/* Vidéo bonus + montant réellement enregistré par le serveur */}
+        <View style={{ marginTop: 22 }}>
+          <ChallengeCredit type="quiz"/>
         </View>
 
         {/* Detailed answers */}
@@ -200,7 +171,7 @@ export default function QuizGame() {
                 ]}
               >
                 <Text style={styles.resultRowQ}>
-                  {i + 1}. {questions.find(q => q.id === r.questionId)?.text}
+                  {i + 1}. {fr(questions.find(q => q.id === r.questionId)?.text ?? '')}
                 </Text>
                 <Text style={[styles.resultRowAnswer, { color: r.isCorrect ? HA.green : HA.red }]}>
                   {r.isCorrect ? '✓' : '✗'} {r.selectedAnswer}
@@ -217,24 +188,22 @@ export default function QuizGame() {
             ))}
           </View>
         </View>
-
-        <View style={{ marginTop: 22 }}>
-          <HAButton onPress={handleFinish}>Voir mon impact</HAButton>
-        </View>
-
-        <RewardedVideoPrompt visible={showAdPrompt} onComplete={handleAdChoice}/>
       </ScrollView>
     );
   }
 
   // ── QUESTION — board 09 ────────────────────────────────────────────────────
   return (
-    <View style={{ flex: 1, backgroundColor: HA.sand, paddingTop: 56, paddingHorizontal: 22, paddingBottom: 24 }}>
+    <ScrollView
+      style={{ flex: 1, backgroundColor: HA.sand }}
+      contentContainerStyle={[screenPadding, { flexGrow: 1 }]}
+    >
       {/* Top: close + progress + question count */}
       <View style={styles.topRow}>
         <Pressable
           onPress={() => router.back()}
           style={[styles.closeBtn, haShadow(HA.brown, 2, 3)]}
+          accessibilityRole="button" accessibilityLabel="Quitter le quiz" hitSlop={8}
         >
           <Text style={styles.closeText}>×</Text>
         </Pressable>
@@ -256,7 +225,7 @@ export default function QuizGame() {
       <View style={{ marginTop: 18 }}>
         <HAEyebrow color={HA.terra}>{currentQuestion.themeName}</HAEyebrow>
         <HATitle size={26} style={{ marginTop: 8 }}>
-          {currentQuestion.text}
+          {fr(currentQuestion.text)}
         </HATitle>
       </View>
 
@@ -270,8 +239,10 @@ export default function QuizGame() {
           return (
             <Pressable
               key={answer}
-              onPress={() => handleSelect(answer)}
-              disabled={selected !== null}
+              onPress={() => setSelected(answer)}
+              disabled={submitting}
+              accessibilityRole="radio"
+              accessibilityState={{ checked: isSelected }}
               style={[
                 styles.answerCard,
                 {
@@ -292,13 +263,13 @@ export default function QuizGame() {
         })}
       </View>
 
-      <View style={{ flex: 1 }}/>
+      <View style={{ flex: 1, minHeight: 12 }}/>
 
-      {/* Sponsored saffron bottom strip */}
+      {/* Saffron bottom strip */}
       <View style={[styles.sponsoredStrip, haShadow(HA.brownSoft)]}>
         <View>
-          <Text style={styles.sponsoredEyebrow}>✦ PUB · IMPACT</Text>
-          <Text style={styles.sponsoredText}>+0,003 € reversés à ton ONG</Text>
+          <Text style={styles.sponsoredEyebrow}>✦ IMPACT</Text>
+          <Text style={styles.sponsoredText}>Termine le quiz pour générer un don</Text>
         </View>
         <Text style={styles.sponsoredGlyph}>€</Text>
       </View>
@@ -309,21 +280,7 @@ export default function QuizGame() {
           {isLastQuestion ? 'Voir les résultats →' : 'Suivant →'}
         </HAButton>
       </View>
-    </View>
-  );
-}
-
-function Stat({ label, value }: { label: string; value: string }) {
-  return (
-    <View style={{ flex: 1, alignItems: 'center' }}>
-      <Text style={{
-        fontFamily: haFonts.serif, fontSize: 18, color: HA.brown, fontWeight: '700',
-      }}>{value}</Text>
-      <Text style={{
-        fontSize: 10, color: HA.mu, marginTop: 2,
-        textTransform: 'uppercase', letterSpacing: 0.6, fontFamily: haFonts.body,
-      }}>{label}</Text>
-    </View>
+    </ScrollView>
   );
 }
 
@@ -399,23 +356,6 @@ const styles = StyleSheet.create({
     fontSize: 14, color: HA.brown, textAlign: 'center', maxWidth: 280,
     lineHeight: 21, marginTop: 4, fontFamily: haFonts.body,
   },
-
-  impactCard: {
-    marginTop: 22, padding: 18,
-    backgroundColor: HA.cream,
-    borderWidth: 2.4, borderColor: HA.brown, borderRadius: 18,
-  },
-  impactRow: { flexDirection: 'row', gap: 14, alignItems: 'center' },
-  impactIconBox: {
-    width: 56, height: 56, backgroundColor: HA.sand,
-    borderRadius: 12, borderWidth: 1.8, borderColor: HA.brown,
-    alignItems: 'center', justifyContent: 'center',
-  },
-  impactSubtle: {
-    fontSize: 12, color: HA.mu, marginTop: 2, fontFamily: haFonts.body,
-  },
-  divider: { height: 1.5, backgroundColor: 'rgba(44,26,14,0.1)', marginVertical: 14 },
-  impactStats: { flexDirection: 'row', justifyContent: 'space-between' },
 
   resultRow: {
     paddingVertical: 12, paddingHorizontal: 14,

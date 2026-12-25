@@ -4,10 +4,12 @@ import {
   ActivityIndicator, ScrollView, RefreshControl,
 } from 'react-native';
 import { useFocusEffect } from 'expo-router';
-import { ongApi, preferencesApi, impactApi } from '../../services/api';
+import { ongApi, preferencesApi } from '../../services/api';
+import { formatEuros } from '../../services/format';
 import { HA, haFonts, haShadow } from '../../theme/ha';
 import {
   HAEyebrow, HATitle, Italic, HAButton, HAPill, HAErrorBanner,
+  useScreenPadding,
 } from '../../components/ha';
 import { MetaphorIcon, ImpactSparkline } from '../../components/ha/Metaphors';
 
@@ -28,6 +30,10 @@ type Ong = {
   metaphorLabelPlural: string;
   activeCauses: Cause[];
 };
+type OngContributions = {
+  totalEuros: number;
+  history: { year: number; month: number; totalEuros: number }[]; // plus récent d'abord
+};
 type CurrentPref = {
   themeIds: number[];
   cause: { id: number; name: string; ongId: number; ongName: string } | null;
@@ -35,11 +41,10 @@ type CurrentPref = {
 
 type Mode = 'view' | 'ong' | 'cause';
 
-function formatNumber(n: number): string {
-  return n.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
-}
+const MONTHS = ['Jan', 'Fév', 'Mar', 'Avr', 'Mai', 'Juin', 'Juil', 'Août', 'Sep', 'Oct', 'Nov', 'Déc'];
 
 export default function OngScreen() {
+  const screenPadding = useScreenPadding();
   const [mode, setMode] = useState<Mode>('view');
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -48,21 +53,18 @@ export default function OngScreen() {
 
   const [pref, setPref] = useState<CurrentPref | null>(null);
   const [ongs, setOngs] = useState<Ong[]>([]);
-  const [impact, setImpact] = useState<any>(null);
+  const [community, setCommunity] = useState<OngContributions | null>(null);
   const [selectedOngId, setSelectedOngId] = useState<number | null>(null);
   const [selectedCauseId, setSelectedCauseId] = useState<number | null>(null);
 
   const fetchAll = useCallback(async () => {
     setError(null);
     try {
-      const [p, o, i] = await Promise.allSettled([
-        preferencesApi.get(),
-        ongApi.getAll(),
-        impactApi.get(),
-      ]);
-      if (p.status === 'fulfilled') setPref(p.value);
-      if (o.status === 'fulfilled') setOngs(o.value);
-      if (i.status === 'fulfilled') setImpact(i.value);
+      const [p, o]: [CurrentPref, Ong[]] = await Promise.all([preferencesApi.get(), ongApi.getAll()]);
+      setPref(p);
+      setOngs(o);
+      // Total de TOUS les utilisateurs pour cette ONG (secondaire : l'écran s'affiche sans)
+      setCommunity(p.cause ? await ongApi.getContributions(p.cause.ongId).catch(() => null) : null);
     } catch (e: any) {
       setError(e.message ?? 'Impossible de charger.');
     } finally {
@@ -97,11 +99,13 @@ export default function OngScreen() {
   };
 
   const handleSave = async () => {
+    // Sans les préférences actuelles, on effacerait les thèmes choisis par l'utilisateur
+    if (!pref) return;
     if (selectedCauseId === null) { setError('Choisis une cause.'); return; }
     setError(null);
     setSaving(true);
     try {
-      await preferencesApi.set(pref?.themeIds ?? [], selectedCauseId);
+      await preferencesApi.set(pref.themeIds, selectedCauseId);
       await fetchAll();
       setMode('view');
     } catch (e: any) {
@@ -124,13 +128,13 @@ export default function OngScreen() {
     return (
       <ScrollView
         style={{ flex: 1, backgroundColor: HA.sand }}
-        contentContainerStyle={{ paddingTop: 56, paddingHorizontal: 22, paddingBottom: 24 }}
+        contentContainerStyle={[screenPadding, { paddingBottom: 24 }]}
       >
         <HAEyebrow>Changer d'ONG</HAEyebrow>
         <HATitle size={28} style={{ marginTop: 4 }}>
           Choisis ton <Italic>ONG</Italic>.
         </HATitle>
-        <Text style={styles.subtitle}>Tes revenus pub seront reversés à elle.</Text>
+        <Text style={styles.subtitle}>Les revenus pub de tes parties lui seront reversés.</Text>
 
         {error && <View style={{ marginTop: 12 }}><HAErrorBanner message={error}/></View>}
 
@@ -180,7 +184,7 @@ export default function OngScreen() {
     return (
       <ScrollView
         style={{ flex: 1, backgroundColor: HA.sand }}
-        contentContainerStyle={{ paddingTop: 56, paddingHorizontal: 22, paddingBottom: 24 }}
+        contentContainerStyle={[screenPadding, { paddingBottom: 24 }]}
       >
         <HAEyebrow>Changer de cause</HAEyebrow>
         <HATitle size={26} style={{ marginTop: 4 }}>
@@ -230,11 +234,12 @@ export default function OngScreen() {
 
   // ── VIEW MODE — board 12 (ONG detail) ─────────────────────────────────────
   const currentOng = pref?.cause ? ongs.find(o => o.id === pref.cause!.ongId) : null;
+  const months = [...(community?.history ?? [])].reverse();
 
   return (
     <ScrollView
       style={{ flex: 1, backgroundColor: HA.sand }}
-      contentContainerStyle={{ paddingTop: 56, paddingHorizontal: 22, paddingBottom: 24 }}
+      contentContainerStyle={[screenPadding, { paddingBottom: 24 }]}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh}/>}
     >
       {error && <View style={{ marginBottom: 12 }}><HAErrorBanner message={error}/></View>}
@@ -257,24 +262,27 @@ export default function OngScreen() {
 
           {/* Community-impact hero card with sparkline */}
           <View style={[styles.heroCard, haShadow(HA.brown, 4, 5)]}>
-            <HAEyebrow>Reversé par la communauté</HAEyebrow>
+            <HAEyebrow>Généré par la communauté</HAEyebrow>
             <Text style={styles.heroBig}>
-              {(impact?.totalEuros ?? 0).toFixed(2)} €
+              {community ? formatEuros(community.totalEuros) : '—'}
             </Text>
             <Text style={styles.heroSubtitle}>
-              ≈ {formatNumber(impact?.totalMetaphorUnits ?? 0)} {impact?.metaphorLabel ?? currentOng.metaphorLabelPlural}
+              {community ? 'Estimation, tous joueurs confondus' : 'Total momentanément indisponible'}
             </Text>
 
-            <View style={{ marginTop: 10 }}>
-              <ImpactSparkline/>
-            </View>
-            <View style={styles.heroAxis}>
-              <Text style={styles.heroAxisLabel}>Jan</Text>
-              <Text style={styles.heroAxisLabel}>Mar</Text>
-              <Text style={styles.heroAxisLabel}>Mai</Text>
-              <Text style={styles.heroAxisLabel}>Juil</Text>
-              <Text style={styles.heroAxisLabel}>Aujourd'hui</Text>
-            </View>
+            {months.length >= 2 && (
+              <>
+                <View style={{ marginTop: 10 }}>
+                  <ImpactSparkline values={months.map(m => m.totalEuros)}/>
+                </View>
+                <View style={styles.heroAxis}>
+                  <Text style={styles.heroAxisLabel}>{MONTHS[months[0].month - 1]} {months[0].year}</Text>
+                  <Text style={styles.heroAxisLabel}>
+                    {MONTHS[months[months.length - 1].month - 1]} {months[months.length - 1].year}
+                  </Text>
+                </View>
+              </>
+            )}
           </View>
 
           {/* Active causes list */}
@@ -319,7 +327,7 @@ export default function OngScreen() {
             <HAButton onPress={startEditing}>Changer de cause</HAButton>
           </View>
         </>
-      ) : (
+      ) : pref ? (
         // Empty state — no cause yet
         <View style={{ marginTop: 40 }}>
           <HAEyebrow>Ma cause</HAEyebrow>
@@ -334,6 +342,9 @@ export default function OngScreen() {
             <HAButton onPress={startEditing}>Choisir une cause →</HAButton>
           </View>
         </View>
+      ) : (
+        // Chargement échoué : le bandeau d'erreur est au-dessus
+        <HAButton onPress={onRefresh} loading={refreshing}>Réessayer</HAButton>
       )}
     </ScrollView>
   );

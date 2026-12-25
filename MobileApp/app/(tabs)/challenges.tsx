@@ -1,12 +1,12 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 import {
   View, Text, StyleSheet, Pressable,
   ActivityIndicator, RefreshControl, ScrollView,
 } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 import { challengesApi } from '../../services/api';
 import { HA, haFonts, haShadow } from '../../theme/ha';
-import { HAEyebrow, HATitle, Italic, HAErrorBanner } from '../../components/ha';
+import { HAEyebrow, HATitle, Italic, HAErrorBanner, useScreenPadding } from '../../components/ha';
 
 // Challenges tab. Echoes the quiz board (09) visual language: brown 2px borders,
 // offset shadows, terra accents. Each challenge is a colored card (yellow/green/
@@ -29,12 +29,13 @@ const PALETTE = {
 
 export default function ChallengesScreen() {
   const router = useRouter();
+  const screenPadding = useScreenPadding();
   const [data, setData] = useState<ChallengesData | null>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const fetchChallenges = async () => {
+  const fetchChallenges = useCallback(async () => {
     setError(null);
     try {
       const result = await challengesApi.getToday();
@@ -45,9 +46,10 @@ export default function ChallengesScreen() {
       setLoading(false);
       setRefreshing(false);
     }
-  };
+  }, []);
 
-  useEffect(() => { fetchChallenges(); }, []);
+  // À chaque retour sur l'onglet : un défi terminé doit passer en "Fait"
+  useFocusEffect(useCallback(() => { fetchChallenges(); }, [fetchChallenges]));
 
   const onRefresh = () => { setRefreshing(true); fetchChallenges(); };
 
@@ -67,7 +69,7 @@ export default function ChallengesScreen() {
   return (
     <ScrollView
       style={{ flex: 1, backgroundColor: HA.sand }}
-      contentContainerStyle={{ paddingTop: 56, paddingHorizontal: 22, paddingBottom: 24 }}
+      contentContainerStyle={[screenPadding, { paddingBottom: 24 }]}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh}/>}
     >
       <HAEyebrow>Défis du jour</HAEyebrow>
@@ -75,7 +77,7 @@ export default function ChallengesScreen() {
         Aujourd'hui · <Italic>{completedCount} / {total || 3}</Italic>
       </HATitle>
       <Text style={styles.subtitle}>
-        Chaque défi génère un don. Reviens demain pour des nouveaux.
+        Chaque défi génère un don. Reviens demain pour de nouveaux défis.
       </Text>
 
       {error && <View style={{ marginTop: 16 }}><HAErrorBanner message={error}/></View>}
@@ -86,7 +88,7 @@ export default function ChallengesScreen() {
           bg={PALETTE.quiz.bg}
           accent={PALETTE.quiz.accent}
           title="Quiz"
-          description="5 questions sur tes thèmes favoris"
+          description="10 questions maximum sur tes thèmes"
           completed={data?.quiz.completed ?? false}
           onPress={() => router.push('/games/quiz')}
         />
@@ -145,6 +147,7 @@ function ChallengeCard({
     <Pressable
       onPress={onPress}
       disabled={completed}
+      accessibilityRole="button"
       style={[
         styles.card,
         {

@@ -1,14 +1,16 @@
 import type { ReactNode } from 'react';
 import { Tabs } from 'expo-router';
 import { View, Text, type ColorValue } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { HA, haFonts } from '../../theme/ha';
-import { IconQuiz, IconImpact, IconCauses, IconProfile } from '../../components/ha/TabIcons';
+import { IconHome, IconImpact, IconCauses, IconProfile } from '../../components/ha/TabIcons';
 
 // Tab layout — styled to match the custom HATabBar in the design bundle
 // (screens-app.jsx). The active indicator is a small terra bar above the icon,
 // labels switch from muted brown to terra, and the bar background is the
 // cream paper card color with a brown top border.
 export default function TabsLayout() {
+  const insets = useSafeAreaInsets();
   return (
     <Tabs
       screenOptions={{
@@ -20,7 +22,8 @@ export default function TabsLayout() {
           borderTopColor: HA.brown,
           borderTopWidth: 1.5,
           paddingTop: 8,
-          height: 64,
+          height: 64 + insets.bottom, // sinon les libellés passent sous la barre système
+          paddingBottom: insets.bottom,
         },
         tabBarLabelStyle: {
           fontSize: 10.5,
@@ -33,9 +36,9 @@ export default function TabsLayout() {
       <Tabs.Screen
         name="index"
         options={{
-          title: 'Quiz',
-          tabBarLabel: ({ color, focused }) => <TabLabel color={color} focused={focused}>Quiz</TabLabel>,
-          tabBarIcon: ({ color, focused }) => <TabIcon focused={focused}><IconQuiz color={color}/></TabIcon>,
+          title: 'Accueil',
+          tabBarLabel: ({ color, focused }) => <TabLabel color={color} focused={focused}>Accueil</TabLabel>,
+          tabBarIcon: ({ color, focused }) => <TabIcon focused={focused}><IconHome color={color}/></TabIcon>,
         }}
       />
       <Tabs.Screen

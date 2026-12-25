@@ -31,18 +31,19 @@ export default function Auth() {
 
   const handleSubmit = async () => {
     setError(null);
-    if (!email || !password) { setError('Merci de remplir tous les champs.'); return; }
-    if (isReg && !username) { setError("Merci de choisir un nom d'utilisateur."); return; }
+    if (!email.trim() || !password) { setError('Merci de remplir tous les champs.'); return; }
+    if (isReg && !username.trim()) { setError("Merci de choisir un nom d'utilisateur."); return; }
 
     setLoading(true);
     try {
       const data = isReg
-        ? await authApi.register(username, email, password)
-        : await authApi.login(email, password);
+        ? await authApi.register(username.trim(), email.trim(), password)
+        : await authApi.login(email.trim(), password);
 
       await saveToken(data.token);
-      await saveUser({ id: data.userId, username: data.username, email: data.email, isGuest: false });
-      router.replace('/(tabs)');
+      await saveUser({ id: data.userId, username: data.username, email: data.email, isGuest: data.isGuest });
+      // L'onboarding fait choisir ONG et thèmes, et passe directement à l'accueil si c'est déjà fait
+      router.replace('/onboarding');
     } catch (err: any) {
       setError(err.message ?? 'Une erreur est survenue.');
     } finally {
@@ -57,7 +58,7 @@ export default function Auth() {
       const data = await authApi.guest();
       await saveToken(data.token);
       await saveUser({ id: data.userId, isGuest: true, guestToken: data.guestToken });
-      router.replace('/(tabs)');
+      router.replace('/onboarding');
     } catch (err: any) {
       setError(err.message ?? 'Impossible de créer un compte invité.');
     } finally {
@@ -73,7 +74,10 @@ export default function Auth() {
       <HAShell scroll>
         {/* Top row : back arrow + small wordmark */}
         <View style={styles.topRow}>
-          <Pressable onPress={() => router.back()}>
+          <Pressable
+            onPress={() => router.canGoBack() ? router.back() : router.replace('/onboarding')}
+            accessibilityRole="button" accessibilityLabel="Retour" hitSlop={12}
+          >
             <Text style={styles.back}>←</Text>
           </Pressable>
           <HALogo size={16}/>
@@ -98,6 +102,7 @@ export default function Auth() {
               value={username}
               onChangeText={setUsername}
               placeholder="ex. celestine_84"
+              autoComplete="username-new"
             />
           )}
           <HAInput
@@ -106,6 +111,7 @@ export default function Auth() {
             onChangeText={setEmail}
             keyboardType="email-address"
             placeholder="ex. nom@mail.fr"
+            autoComplete="email"
           />
           <HAInput
             label="Mot de passe"
@@ -113,10 +119,11 @@ export default function Auth() {
             onChangeText={setPassword}
             secureTextEntry
             placeholder="••••••••"
+            autoComplete={isReg ? 'new-password' : 'current-password'}
           />
 
-          {!isReg && (
-            <Text style={styles.forgot}>Mot de passe oublié ?</Text>
+          {isReg && (
+            <Text style={styles.passwordHint}>8 caractères minimum, avec une minuscule et un chiffre.</Text>
           )}
         </View>
 
@@ -137,7 +144,9 @@ export default function Auth() {
           Continuer sans compte
         </HAButton>
 
-        <Pressable onPress={() => setMode(isReg ? 'login' : 'register')} style={{ marginTop: 14 }}>
+        <Pressable onPress={() => { setError(null); setMode(isReg ? 'login' : 'register'); }}
+          disabled={loading}
+          style={{ marginTop: 14, paddingVertical: 6 }}>
           <Text style={styles.switchText}>
             {isReg ? 'Déjà un compte ? ' : 'Pas encore de compte ? '}
             <Text style={styles.switchAccent}>
@@ -154,10 +163,7 @@ const styles = StyleSheet.create({
   topRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   back: { fontSize: 22, color: HA.brown, fontFamily: haFonts.body },
 
-  forgot: {
-    textAlign: 'right', fontSize: 12.5, color: HA.terra,
-    fontWeight: '600', fontFamily: haFonts.body,
-  },
+  passwordHint: { fontSize: 12.5, color: HA.mu, fontFamily: haFonts.body },
 
   separator: { flexDirection: 'row', alignItems: 'center', gap: 10, marginVertical: 16 },
   separatorLine: { flex: 1, height: 1, backgroundColor: 'rgba(44,26,14,0.15)' },
