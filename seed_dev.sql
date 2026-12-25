@@ -146,11 +146,31 @@ CROSS JOIN LATERAL (VALUES
 ) AS q("Theme", "Text", "Answers", "Explanation", "Difficulty")
 WHERE t."Name" = q."Theme";
 
--- Wordle — un mot du jour
+-- Wordle — un mot par jour, en rotation (5 lettres, sans accent)
 INSERT INTO "DailyWords" ("Word", "Hint") VALUES
-  ('PARIS', 'Capitale européenne');
+  ('PARIS', 'Capitale européenne'),
+  ('MONDE', 'Tout ce qui nous entoure'),
+  ('TENTE', 'Abri de toile'),
+  ('PUITS', 'On y tire de l’eau'),
+  ('GRAIN', 'De riz ou de blé'),
+  ('SAHEL', 'Bande de terre au sud du Sahara'),
+  ('NIGER', 'Pays et fleuve d’Afrique'),
+  ('YEMEN', 'Pays du sud de la péninsule Arabique'),
+  ('SYRIE', 'Pays du Proche-Orient'),
+  ('KENYA', 'Pays d’Afrique de l’Est'),
+  ('HAITI', 'Pays des Caraïbes'),
+  ('CONGO', 'Fleuve d’Afrique centrale'),
+  ('TCHAD', 'Pays et lac d’Afrique'),
+  ('LIBAN', 'Pays du cèdre'),
+  ('DROIT', 'Le DIH en est un, humanitaire'),
+  ('SANTE', 'Le bien le plus précieux'),
+  ('SOINS', 'Ce que donne une infirmière'),
+  ('ECOLE', 'On y apprend à lire'),
+  ('REPAS', 'Moment où l’on mange'),
+  ('AIDER', 'Porter secours'),
+  ('UNION', 'Elle fait la force');
 
--- Memory — un set de 8 paires
+-- Memory — un set de 8 paires par jour, en rotation
 INSERT INTO "MemoryCardSets" ("Name", "Cards") VALUES
   ('Solidarité internationale',
    '[
@@ -162,6 +182,28 @@ INSERT INTO "MemoryCardSets" ("Name", "Cards") VALUES
      {"Label":"Énergie","Emoji":"⚡"},
      {"Label":"Paix","Emoji":"🕊️"},
      {"Label":"Climat","Emoji":"🌱"}
+   ]'::jsonb),
+  ('Sur le terrain',
+   '[
+     {"Label":"Ambulance","Emoji":"🚑"},
+     {"Label":"Avion","Emoji":"✈️"},
+     {"Label":"Camion","Emoji":"🚚"},
+     {"Label":"Tente","Emoji":"⛺"},
+     {"Label":"Médecin","Emoji":"🧑‍⚕️"},
+     {"Label":"Radio","Emoji":"📻"},
+     {"Label":"Carte","Emoji":"🗺️"},
+     {"Label":"Colis","Emoji":"📦"}
+   ]'::jsonb),
+  ('Premiers besoins',
+   '[
+     {"Label":"Riz","Emoji":"🍚"},
+     {"Label":"Pain","Emoji":"🍞"},
+     {"Label":"Lait","Emoji":"🥛"},
+     {"Label":"Savon","Emoji":"🧼"},
+     {"Label":"Lit","Emoji":"🛏️"},
+     {"Label":"Lampe","Emoji":"🔦"},
+     {"Label":"Vêtements","Emoji":"🧥"},
+     {"Label":"Médicament","Emoji":"💊"}
    ]'::jsonb);
 
 COMMIT;

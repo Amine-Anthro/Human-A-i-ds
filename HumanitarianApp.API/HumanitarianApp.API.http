@@ -1,6 +1,10 @@
-@HumanitarianApp.API_HostAddress = http://localhost:5219
+@HumanitarianApp.API_HostAddress = http://localhost:5100
 
-GET {{HumanitarianApp.API_HostAddress}}/weatherforecast/
+GET {{HumanitarianApp.API_HostAddress}}/api/public/community-stats
 Accept: application/json
+
+###
+
+POST {{HumanitarianApp.API_HostAddress}}/api/auth/guest
 
 ###

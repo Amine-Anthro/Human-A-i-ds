@@ -1,6 +1,5 @@
 using HumanitarianApp.Core.Entities;
 using HumanitarianApp.Infrastructure.Data;
-using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
 namespace HumanitarianApp.API.Endpoints;
@@ -29,16 +28,14 @@ public static class QuizEndpoints
         //
         // Logique de sélection des questions :
         //   1. Filtre par thèmes favoris de l'utilisateur (si définis)
-        //   2. Exclut les questions posées lors des 3 dernières sessions
-        //      (pour éviter les répétitions récentes)
-        //   3. Tire 10 questions aléatoirement parmi le pool restant
-        //   4. Si pas assez de questions après exclusion → on relâche l'exclusion
+        //   2. Tire 10 questions au hasard, en priorité parmi celles qui n'ont pas été
+        //      posées lors des 3 dernières sessions
+        //   3. Complète avec des questions récentes s'il n'y en a pas assez
         group.MapPost("/session/start", async (
             HttpContext ctx,
-            AppDbContext db,
-            UserManager<AppUser> userManager) =>
+            AppDbContext db) =>
         {
-            var userId = GetUserId(ctx);
+            var userId = ctx.GetUserId();
             if (userId is null) return Results.Unauthorized();
 
             // Récupère les préférences de thèmes de l'utilisateur
@@ -54,29 +51,29 @@ public static class QuizEndpoints
             // Récupère les IDs des questions posées lors des 3 dernières sessions
             var recentQuestionIds = await db.QuizSessions
                 .Where(s => s.UserId == userId && s.IsCompleted)
-                .OrderByDescending(s => s.Date)
+                .OrderByDescending(s => s.CompletedAt)
                 .Take(3)
                 .SelectMany(s => s.QuestionIds)
                 .Distinct()
                 .ToListAsync();
 
-            // Tente d'exclure les questions récentes
-            var availableQuestions = await query
-                .Where(q => !recentQuestionIds.Contains(q.Id))
-                .ToListAsync();
-
-            // Si moins de 10 questions disponibles après exclusion, on ignore l'exclusion
-            if (availableQuestions.Count < 10)
-                availableQuestions = await query.ToListAsync();
+            var availableQuestions = await query.ToListAsync();
 
             if (availableQuestions.Count == 0)
-                return Results.NotFound(new { message = "No questions available for your selected themes." });
+                return Results.NotFound(new { message = "Aucune question disponible pour tes thèmes." });
 
-            // Sélectionne 10 questions au hasard (ou moins si pas assez)
+            // Questions non récentes d'abord, puis ordre aléatoire (10, ou moins si pas assez)
             var selected = availableQuestions
-                .OrderBy(_ => Random.Shared.Next())
+                .OrderBy(q => recentQuestionIds.Contains(q.Id))
+                .ThenBy(_ => Random.Shared.Next())
                 .Take(10)
+                .OrderBy(_ => Random.Shared.Next())
                 .ToList();
+
+            // Une seule partie en cours à la fois : les quiz abandonnés ne s'accumulent pas en base
+            await db.QuizSessions
+                .Where(s => s.UserId == userId && !s.IsCompleted)
+                .ExecuteDeleteAsync();
 
             // Crée la session en base (IsCompleted = false jusqu'à l'appel /complete)
             var session = new QuizSession
@@ -115,7 +112,7 @@ public static class QuizEndpoints
             HttpContext ctx,
             AppDbContext db) =>
         {
-            var userId = GetUserId(ctx);
+            var userId = ctx.GetUserId();
             if (userId is null) return Results.Unauthorized();
 
             // Vérifie que la session appartient bien à l'utilisateur et n'est pas déjà terminée
@@ -123,66 +120,57 @@ public static class QuizEndpoints
                 .FirstOrDefaultAsync(s => s.Id == id && s.UserId == userId);
 
             if (session is null)
-                return Results.NotFound(new { message = "Session not found." });
+                return Results.NotFound(new { message = "Quiz introuvable. Relance une partie." });
 
             if (session.IsCompleted)
-                return Results.Conflict(new { message = "Session already completed." });
+                return Results.Conflict(new { message = "Ce quiz est déjà terminé." });
 
-            // Charge les questions de cette session (dans l'ordre d'origine)
+            // Charge les questions de cette session
             var questions = await db.Questions
                 .Where(q => session.QuestionIds.Contains(q.Id))
                 .ToListAsync();
 
-            // Remet dans l'ordre original de la session
-            var orderedQuestions = session.QuestionIds
-                .Select(qId => questions.First(q => q.Id == qId))
+            // Une seule réponse par question : envoyer plusieurs fois la même question
+            // (ou toutes les réponses possibles) gonflait le score.
+            var answers = (req.Answers ?? [])
+                .GroupBy(a => a.QuestionId)
+                .ToDictionary(g => g.Key, g => g.Last().SelectedAnswerText);
+
+            if (questions.Any(q => !answers.ContainsKey(q.Id)))
+                return Results.BadRequest(new { message = "Réponds à toutes les questions avant de terminer." });
+
+            // Calcule le score en comparant les réponses de l'utilisateur aux bonnes réponses,
+            // dans l'ordre original de la session. ATTENTION : les réponses ont été mélangées au
+            // moment du start, on ne peut donc pas se baser sur l'index mais sur le texte choisi.
+            var results = questions
+                .OrderBy(q => Array.IndexOf(session.QuestionIds, q.Id))
+                .Select(q =>
+                {
+                    var selected = answers[q.Id];
+                    var correct = q.Answers.FirstOrDefault(a => a.IsCorrect)?.Text ?? string.Empty;
+                    return new QuestionResultDto(
+                        q.Id, selected ?? string.Empty, IsCorrect: selected == correct, correct, q.Explanation);
+                })
                 .ToList();
+            var score = results.Count(r => r.IsCorrect);
 
-            // Calcule le score en comparant les réponses de l'utilisateur aux bonnes réponses
-            var results = new List<QuestionResultDto>();
-            int score = 0;
+            // Met à jour la session en base. La condition !IsCompleted garantit qu'un double
+            // envoi simultané ne termine la session qu'une fois.
+            var updated = await db.QuizSessions
+                .Where(s => s.Id == id && !s.IsCompleted)
+                .ExecuteUpdateAsync(u => u
+                    .SetProperty(s => s.Score, score)
+                    .SetProperty(s => s.IsCompleted, true)
+                    .SetProperty(s => s.CompletedAt, DateTime.UtcNow));
 
-            foreach (var answer in req.Answers)
-            {
-                var question = orderedQuestions.FirstOrDefault(q => q.Id == answer.QuestionId);
-                if (question is null) continue;
-
-                // ATTENTION : les réponses ont été mélangées côté client au moment du start.
-                // On ne peut pas se baser sur l'index. Le client doit envoyer le texte choisi.
-                var selectedAnswer = question.Answers
-                    .FirstOrDefault(a => a.Text == answer.SelectedAnswerText);
-
-                var isCorrect = selectedAnswer?.IsCorrect ?? false;
-                if (isCorrect) score++;
-
-                var correctAnswer = question.Answers.First(a => a.IsCorrect);
-
-                results.Add(new QuestionResultDto(
-                    question.Id,
-                    answer.SelectedAnswerText,
-                    isCorrect,
-                    correctAnswer.Text,
-                    question.Explanation
-                ));
-            }
-
-            // Met à jour la session en base
-            session.Score = score;
-            session.IsCompleted = true;
-            session.CompletedAt = DateTime.UtcNow;
-
-            await db.SaveChangesAsync();
+            if (updated == 0)
+                return Results.Conflict(new { message = "Ce quiz est déjà terminé." });
 
             return Results.Ok(new CompleteSessionResponse(session.Id, score, session.TotalQuestions, results));
         });
 
         return app;
     }
-
-    // Extrait l'ID utilisateur depuis les claims du JWT
-    private static string? GetUserId(HttpContext ctx) =>
-        ctx.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value
-        ?? ctx.User.FindFirst("sub")?.Value;
 }
 
 // ── Request / Response DTOs ───────────────────────────────────────────────────
@@ -202,9 +190,9 @@ record StartSessionResponse(int SessionId, List<QuestionDto> Questions);
 
 // L'utilisateur envoie le texte de la réponse choisie (pas l'index)
 // car les réponses ont été mélangées côté client
-record UserAnswerDto(int QuestionId, string SelectedAnswerText);
+record UserAnswerDto(int QuestionId, string? SelectedAnswerText);
 
-record CompleteSessionRequest(List<UserAnswerDto> Answers);
+record CompleteSessionRequest(List<UserAnswerDto>? Answers);
 
 record QuestionResultDto(
     int QuestionId,

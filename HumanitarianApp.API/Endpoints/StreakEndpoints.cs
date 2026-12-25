@@ -1,6 +1,4 @@
-using HumanitarianApp.Core.Entities;
 using HumanitarianApp.Infrastructure.Data;
-using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
 namespace HumanitarianApp.API.Endpoints;
@@ -16,7 +14,7 @@ public static class StreakEndpoints
         // Si aucun streak n'existe encore, retourne des valeurs à zéro.
         group.MapGet("/", async (HttpContext ctx, AppDbContext db) =>
         {
-            var userId = GetUserId(ctx);
+            var userId = ctx.GetUserId();
             if (userId is null) return Results.Unauthorized();
 
             var streak = await db.Streaks.FirstOrDefaultAsync(s => s.UserId == userId);
@@ -28,8 +26,11 @@ public static class StreakEndpoints
             var today = DateOnly.FromDateTime(DateTime.UtcNow);
             var checkedInToday = streak.LastCheckIn == today;
 
+            // Série rompue si le dernier check-in date d'avant hier : on n'affiche pas l'ancienne valeur
+            var isAlive = streak.LastCheckIn >= today.AddDays(-1);
+
             return Results.Ok(new StreakDto(
-                streak.CurrentStreak,
+                isAlive ? streak.CurrentStreak : 0,
                 streak.LongestStreak,
                 streak.LastCheckIn,
                 checkedInToday
@@ -48,29 +49,23 @@ public static class StreakEndpoints
         // Paliers notables : 7, 30, 100 jours (gérés côté mobile pour les animations)
         group.MapPost("/checkin", async (HttpContext ctx, AppDbContext db) =>
         {
-            var userId = GetUserId(ctx);
+            var userId = ctx.GetUserId();
             if (userId is null) return Results.Unauthorized();
 
             var today = DateOnly.FromDateTime(DateTime.UtcNow);
             var yesterday = today.AddDays(-1);
 
-            var streak = await db.Streaks.FirstOrDefaultAsync(s => s.UserId == userId);
-
-            // Premier check-in de l'utilisateur → crée le streak
-            if (streak is null)
-            {
-                streak = new Streak
-                {
-                    UserId = userId,
-                    CurrentStreak = 1,
-                    LongestStreak = 1,
-                    LastCheckIn = today,
-                };
-                db.Streaks.Add(streak);
-                await db.SaveChangesAsync();
-
-                return Results.Ok(new CheckInResponse(streak.CurrentStreak, streak.LongestStreak, IsNewRecord: true));
-            }
+            // Crée la ligne si besoin puis la verrouille : un double appui ne peut ni provoquer
+            // d'erreur de doublon, ni compter deux jours.
+            await using var transaction = await db.Database.BeginTransactionAsync();
+            await db.Database.ExecuteSqlAsync($"""
+                INSERT INTO "Streaks" ("UserId", "CurrentStreak", "LongestStreak")
+                VALUES ({userId}, 0, 0)
+                ON CONFLICT ("UserId") DO NOTHING
+                """);
+            var streak = (await db.Streaks
+                .FromSql($"""SELECT * FROM "Streaks" WHERE "UserId" = {userId} FOR UPDATE""")
+                .ToListAsync()).Single();
 
             // Déjà check-in aujourd'hui → réponse idempotente
             if (streak.LastCheckIn == today)
@@ -95,16 +90,13 @@ public static class StreakEndpoints
                 streak.LongestStreak = streak.CurrentStreak;
 
             await db.SaveChangesAsync();
+            await transaction.CommitAsync();
 
             return Results.Ok(new CheckInResponse(streak.CurrentStreak, streak.LongestStreak, isNewRecord));
         });
 
         return app;
     }
-
-    private static string? GetUserId(HttpContext ctx) =>
-        ctx.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value
-        ?? ctx.User.FindFirst("sub")?.Value;
 }
 
 // ── Request / Response DTOs ───────────────────────────────────────────────────

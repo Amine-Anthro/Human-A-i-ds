@@ -11,5 +11,8 @@ public class QuizSession
     public bool IsCompleted { get; set; }
     public DateTime? CompletedAt { get; set; }
 
+    // Une session terminée ne peut générer qu'une seule contribution
+    public bool IsCredited { get; set; }
+
     public AppUser User { get; set; } = null!;
 }

@@ -19,7 +19,7 @@ namespace HumanitarianApp.Infrastructure.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "9.0.14")
+                .HasAnnotation("ProductVersion", "9.0.23")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -88,6 +88,7 @@ namespace HumanitarianApp.Infrastructure.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("NormalizedEmail")
+                        .IsUnique()
                         .HasDatabaseName("EmailIndex");
 
                     b.HasIndex("NormalizedUserName")
@@ -143,11 +144,13 @@ namespace HumanitarianApp.Infrastructure.Migrations
                     b.Property<DateOnly>("Date")
                         .HasColumnType("date");
 
+                    b.Property<bool>("IsSimulated")
+                        .HasColumnType("boolean");
+
                     b.Property<int>("OngId")
                         .HasColumnType("integer");
 
                     b.Property<string>("UserId")
-                        .IsRequired()
                         .HasColumnType("text");
 
                     b.HasKey("Id");
@@ -298,6 +301,9 @@ namespace HumanitarianApp.Infrastructure.Migrations
                     b.Property<bool>("IsCompleted")
                         .HasColumnType("boolean");
 
+                    b.Property<bool>("IsCredited")
+                        .HasColumnType("boolean");
+
                     b.PrimitiveCollection<int[]>("QuestionIds")
                         .IsRequired()
                         .HasColumnType("integer[]");
@@ -376,6 +382,9 @@ namespace HumanitarianApp.Infrastructure.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
+                    b.Property<int>("CreditsCount")
+                        .HasColumnType("integer");
+
                     b.Property<DateOnly>("Date")
                         .HasColumnType("date");
 
@@ -384,6 +393,9 @@ namespace HumanitarianApp.Infrastructure.Migrations
 
                     b.Property<bool>("MemoryCompleted")
                         .HasColumnType("boolean");
+
+                    b.Property<DateTime?>("MemoryStartedAt")
+                        .HasColumnType("timestamp with time zone");
 
                     b.Property<bool>("QuizCompleted")
                         .HasColumnType("boolean");
@@ -394,6 +406,10 @@ namespace HumanitarianApp.Infrastructure.Migrations
 
                     b.Property<bool>("WordleCompleted")
                         .HasColumnType("boolean");
+
+                    b.PrimitiveCollection<string[]>("WordleGuesses")
+                        .IsRequired()
+                        .HasColumnType("text[]");
 
                     b.HasKey("Id");
 
@@ -586,8 +602,7 @@ namespace HumanitarianApp.Infrastructure.Migrations
                     b.HasOne("HumanitarianApp.Core.Entities.AppUser", "User")
                         .WithMany("Contributions")
                         .HasForeignKey("UserId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.SetNull);
 
                     b.Navigation("Ong");
 
