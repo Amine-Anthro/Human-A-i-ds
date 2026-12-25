@@ -5,8 +5,9 @@ import {
 } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { streakApi, impactApi, challengesApi, ongApi, preferencesApi } from '../../services/api';
+import { formatEuros, formatNumber } from '../../services/format';
 import { HA, haFonts, haShadow } from '../../theme/ha';
-import { HALogo, HAEyebrow, HAErrorBanner } from '../../components/ha';
+import { HALogo, HAButton, HAEyebrow, HAErrorBanner, useScreenPadding } from '../../components/ha';
 import { MetaphorIcon } from '../../components/ha/Metaphors';
 
 // Home tab — board 08 ("Accueil tabs"). Three vertical sections:
@@ -28,6 +29,7 @@ type ImpactData = {
   metaphorLabel: string;
   totalEuros: number;
   todayEuros: number;
+  ongEuros: number; // part attribuée à l'ONG actuelle
   causeName: string | null;
   ongName: string | null;
   totalQuizCompleted: number;
@@ -52,13 +54,9 @@ type Ong = {
   metaphorType: string; metaphorLabelPlural: string;
 };
 
-// "1 240 g" style number formatting — French-style thin spaces every 3 digits.
-function formatNumber(n: number): string {
-  return n.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
-}
-
 export default function HomeScreen() {
   const router = useRouter();
+  const screenPadding = useScreenPadding();
 
   const [streak, setStreak] = useState<StreakData | null>(null);
   const [impact, setImpact] = useState<ImpactData | null>(null);
@@ -87,8 +85,8 @@ export default function HomeScreen() {
       setOng(o.value.find((x: Ong) => x.id === p.value.cause!.ongId) ?? null);
     }
 
-    if (s.status === 'rejected' && i.status === 'rejected' && c.status === 'rejected') {
-      setError('Impossible de charger le tableau de bord.');
+    if ([s, i, c, p, o].some(r => r.status === 'rejected')) {
+      setError('Certaines informations n\'ont pas pu être chargées. Réessaie dans un instant.');
     }
     setLoading(false);
     setRefreshing(false);
@@ -130,15 +128,10 @@ export default function HomeScreen() {
   ].filter(Boolean).length;
   const challengesTotal = [challenges?.quiz, challenges?.wordle, challenges?.memory].filter(Boolean).length;
 
-  // Saffron mega-number, formatted in French style. We show today's community-
-  // wide euros if available; otherwise we surface the user's cumulative impact
-  // as a sensible substitute so the hero is never empty.
-  const heroEuros = impact?.todayEuros ?? impact?.totalEuros ?? 0;
-
   return (
     <ScrollView
       style={{ flex: 1, backgroundColor: HA.sand }}
-      contentContainerStyle={{ paddingTop: 56, paddingHorizontal: 22, paddingBottom: 24 }}
+      contentContainerStyle={[screenPadding, { paddingBottom: 24 }]}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh}/>}
     >
       {/* Header */}
@@ -158,10 +151,10 @@ export default function HomeScreen() {
       {/* Hero — Aujourd'hui · impact */}
       <View style={{ marginTop: 24 }}>
         <HAEyebrow>{impact?.causeName ? "Aujourd'hui · ton impact" : "Aujourd'hui"}</HAEyebrow>
-        <Text style={styles.bigEuros}>{heroEuros.toFixed(4)} €</Text>
+        <Text style={styles.bigEuros}>{formatEuros(impact?.todayEuros ?? 0)}</Text>
         <Text style={styles.bigEurosSubtitle}>
           {impact?.causeName
-            ? `${formatNumber(impact?.totalMetaphorUnits ?? 0)} ${impact?.metaphorLabel} cumulés`
+            ? `${formatNumber(impact?.totalMetaphorUnits ?? 0)} ${impact?.metaphorLabel} au total`
             : 'Choisis une cause pour voir ton impact'}
         </Text>
       </View>
@@ -173,18 +166,18 @@ export default function HomeScreen() {
       >
         <View style={styles.heroCardGlow}/>
         <View style={styles.heroCardRow}>
-          <HAEyebrow color={HA.terra}>Quiz du jour</HAEyebrow>
+          <HAEyebrow color={HA.terra}>Défis du jour</HAEyebrow>
           <Text style={styles.heroCardCount}>
             {completedCount} / {challengesTotal || 3} complété{completedCount > 1 ? 's' : ''}
           </Text>
         </View>
         <Text style={styles.heroCardQuestion}>
-          {completedCount === 0 && 'Réponds aux questions, génère un don, change une vie.'}
+          {completedCount === 0 && 'Joue quelques minutes et génère un don pour ton ONG.'}
           {completedCount > 0 && completedCount < (challengesTotal || 3) && 'Continue ta lancée — il reste des défis aujourd\'hui.'}
           {completedCount > 0 && completedCount === (challengesTotal || 3) && 'Tous les défis du jour sont bouclés. Bravo !'}
         </Text>
         <View style={styles.heroCardFooter}>
-          <Text style={styles.heroCardFooterText}>≈ 3 min · 5 questions</Text>
+          <Text style={styles.heroCardFooterText}>Quiz · Wordle · Memory</Text>
           <View style={styles.heroCardCta}>
             <Text style={styles.heroCardCtaText}>
               {completedCount === (challengesTotal || 3) ? 'Revoir' : 'Jouer'} →
@@ -216,19 +209,15 @@ export default function HomeScreen() {
               <Text style={styles.ongCauseName}>{pref.cause.name} · ton impact</Text>
 
               <View style={styles.progressBar}>
-                <View style={[styles.progressFill, { width: '64%' }]}/>
+                <View style={[styles.progressFill, { width: `${(completedCount / (challengesTotal || 3)) * 100}%` }]}/>
               </View>
               <View style={styles.progressLabelRow}>
                 <Text style={styles.progressLabel}>
-                  Reversé : {(impact?.totalEuros ?? 0).toFixed(4)} €
+                  Généré (estimation) : {formatEuros(impact?.ongEuros ?? 0)}
                 </Text>
-                {!streak?.checkedInToday && (
-                  <Pressable onPress={handleCheckIn} disabled={checkingIn}>
-                    <Text style={[styles.checkInLink, checkingIn && { opacity: 0.5 }]}>
-                      {checkingIn ? '...' : 'Check-in'}
-                    </Text>
-                  </Pressable>
-                )}
+                <Text style={styles.progressLabel}>
+                  Aujourd'hui : {completedCount} / {challengesTotal || 3}
+                </Text>
               </View>
             </View>
           </View>
@@ -236,7 +225,7 @@ export default function HomeScreen() {
       )}
 
       {/* Empty state for no cause yet */}
-      {!pref?.cause && (
+      {pref && !pref.cause && (
         <View style={[styles.emptyCard, haShadow(HA.brown)]}>
           <Text style={styles.emptyTitle}>Choisis une cause</Text>
           <Text style={styles.emptyText}>
@@ -274,6 +263,11 @@ export default function HomeScreen() {
             </Text>
           </View>
         </View>
+        {streak && !streak.checkedInToday && (
+          <View style={{ marginTop: 14 }}>
+            <HAButton onPress={handleCheckIn} loading={checkingIn}>Faire mon check-in du jour</HAButton>
+          </View>
+        )}
       </View>
     </ScrollView>
   );
@@ -354,7 +348,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row', justifyContent: 'space-between', marginTop: 4,
   },
   progressLabel: { fontSize: 10, color: HA.mu, fontFamily: haFonts.body },
-  checkInLink: { fontSize: 10, color: HA.terra, fontWeight: '700', fontFamily: haFonts.body },
 
   emptyCard: {
     marginTop: 22, padding: 18,

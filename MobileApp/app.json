@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "MobileApp",
+    "name": "Human A(i)ds",
     "slug": "MobileApp",
     "scheme": "humanitarianapp",
     "version": "1.0.0",
@@ -22,6 +22,7 @@
     },
     "plugins": [
       "expo-router",
+      "expo-secure-store",
       [
         "expo-splash-screen",
         {

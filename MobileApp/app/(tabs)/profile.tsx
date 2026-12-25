@@ -6,9 +6,11 @@ import {
 import { useFocusEffect, useRouter } from 'expo-router';
 import { streakApi, impactApi, authApi, ongApi } from '../../services/api';
 import { getUser, saveToken, saveUser, clearAuth } from '../../services/storage';
+import { formatEuros, formatNumber } from '../../services/format';
 import { HA, haFonts, haShadow } from '../../theme/ha';
 import {
   HAEyebrow, HATitle, Italic, HAButton, HAInput, HAErrorBanner,
+  useScreenPadding,
 } from '../../components/ha';
 import {
   MetaphorIcon, MetaRice, MetaWater, MetaPill, MetaShelter,
@@ -45,12 +47,9 @@ type StoredUser = {
   guestToken?: string;
 };
 
-function formatNumber(n: number): string {
-  return n.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
-}
-
 export default function ProfileScreen() {
   const router = useRouter();
+  const screenPadding = useScreenPadding();
 
   const [user, setUser] = useState<StoredUser | null>(null);
   const [streak, setStreak] = useState<StreakData | null>(null);
@@ -65,6 +64,14 @@ export default function ProfileScreen() {
   const [mEmail, setMEmail] = useState('');
   const [mPassword, setMPassword] = useState('');
   const [migrating, setMigrating] = useState(false);
+  const [migrateError, setMigrateError] = useState<string | null>(null);
+
+  // Confirmations affichées dans la page : Alert.alert n'existe pas sur le web
+  const [confirmLogout, setConfirmLogout] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const [deletePassword, setDeletePassword] = useState('');
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   const fetchAll = useCallback(async () => {
     setError(null);
@@ -95,12 +102,12 @@ export default function ProfileScreen() {
   const onRefresh = () => { setRefreshing(true); fetchAll(); };
 
   const handleMigrate = async () => {
-    setError(null);
-    if (!user?.guestToken) { setError('Token invité introuvable.'); return; }
-    if (!mUsername || !mEmail || !mPassword) { setError('Merci de remplir tous les champs.'); return; }
+    setMigrateError(null);
+    if (!user?.guestToken) { setMigrateError('Session invité introuvable. Reconnecte-toi.'); return; }
+    if (!mUsername.trim() || !mEmail.trim() || !mPassword) { setMigrateError('Merci de remplir tous les champs.'); return; }
     setMigrating(true);
     try {
-      const data = await authApi.migrate(user.guestToken, mUsername, mEmail, mPassword);
+      const data = await authApi.migrate(user.guestToken, mUsername.trim(), mEmail.trim(), mPassword);
       await saveToken(data.token);
       const newUser: StoredUser = {
         id: data.userId, username: data.username, email: data.email, isGuest: false,
@@ -110,15 +117,30 @@ export default function ProfileScreen() {
       setMigrateOpen(false);
       setMUsername(''); setMEmail(''); setMPassword('');
     } catch (err: any) {
-      setError(err.message ?? 'La migration a échoué.');
+      setMigrateError(err.message ?? 'La création du compte a échoué.');
     } finally {
       setMigrating(false);
     }
   };
 
-  const handleLogout = async () => {
+  const logout = async () => {
     await clearAuth();
-    router.replace('/');
+    router.replace('/onboarding'); // pas '/' : depuis les onglets, cette adresse désigne l'accueil
+  };
+
+  // Un invité n'a ni email ni mot de passe : se déconnecter lui fait perdre son compte.
+  const handleLogout = () => (user?.isGuest ? setConfirmLogout(true) : logout());
+
+  const handleDelete = async () => {
+    setDeleteError(null);
+    setDeleting(true);
+    try {
+      await authApi.deleteAccount(user?.isGuest ? undefined : deletePassword);
+      await logout();
+    } catch (err: any) {
+      setDeleteError(err.message ?? 'La suppression a échoué.');
+      setDeleting(false);
+    }
   };
 
   if (loading) {
@@ -132,7 +154,7 @@ export default function ProfileScreen() {
   const displayName = user?.isGuest ? 'Invité' : (user?.username ?? 'Utilisateur');
   const initial = (displayName ?? 'I').trim().charAt(0).toUpperCase();
   const memberSubtitle = user?.isGuest
-    ? 'Compte anonyme · ta progression est sauvegardée'
+    ? 'Compte anonyme · ta progression est liée à cet appareil'
     : user?.email ?? '';
 
   // Total of all challenges played, used to colour the "X quiz joués" sub-text.
@@ -144,18 +166,33 @@ export default function ProfileScreen() {
   return (
     <ScrollView
       style={{ flex: 1, backgroundColor: HA.sand }}
-      contentContainerStyle={{ paddingTop: 56, paddingHorizontal: 22, paddingBottom: 32 }}
+      contentContainerStyle={[screenPadding, { paddingBottom: 32 }]}
+      keyboardShouldPersistTaps="handled"
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh}/>}
     >
       {/* Header */}
       <View style={styles.headerRow}>
         <HATitle size={22}>Mon impact</HATitle>
-        <Pressable onPress={handleLogout}>
+        <Pressable onPress={handleLogout} accessibilityRole="button" hitSlop={10}>
           <Text style={styles.headerAction}>Déconnexion</Text>
         </Pressable>
       </View>
 
       {error && <View style={{ marginTop: 14 }}><HAErrorBanner message={error}/></View>}
+
+      {confirmLogout && (
+        <View style={styles.warningCard}>
+          <Text style={styles.migrateIntro}>
+            Tu es en mode invité : si tu te déconnectes, ton impact et ta série seront perdus.
+            Crée un compte pour les garder.
+          </Text>
+          <HAButton onPress={() => { setConfirmLogout(false); setMigrateOpen(true); }}>Créer un compte</HAButton>
+          <HAButton variant="ghost" onPress={logout}>Me déconnecter quand même</HAButton>
+          <Pressable onPress={() => setConfirmLogout(false)} accessibilityRole="button" style={styles.cancelBtn}>
+            <Text style={styles.cancelText}>Annuler</Text>
+          </Pressable>
+        </View>
+      )}
 
       {/* Avatar + name */}
       <View style={styles.avatarRow}>
@@ -175,9 +212,9 @@ export default function ProfileScreen() {
       {/* Big saffron impact total */}
       <View style={{ marginTop: 28, alignItems: 'center' }}>
         <HAEyebrow>Ton impact cumulé</HAEyebrow>
-        <Text style={styles.bigEuros}>{(impact?.totalEuros ?? 0).toFixed(2)} €</Text>
+        <Text style={styles.bigEuros}>{formatEuros(impact?.totalEuros ?? 0)}</Text>
         <Text style={styles.bigEurosSubtitle}>
-          {impact?.causeName ? `générés pour ${impact.causeName}` : 'choisis une cause pour démarrer'}
+          {impact?.causeName ? `générés au total (estimation) · tu soutiens ${impact.causeName}` : 'choisis une cause pour démarrer'}
         </Text>
       </View>
 
@@ -188,7 +225,7 @@ export default function ProfileScreen() {
             ? <MetaphorIcon type={ongMeta.metaphorType} size={36}/>
             : <MetaRice size={36}/>}
           big={formatNumber(impact?.totalMetaphorUnits ?? 0)}
-          sub={`${impact?.metaphorLabel ?? 'unités'} · ${impact?.ongName ?? '—'}`}
+          sub={`${impact?.metaphorLabel ?? 'unités'} · ${ongMeta?.shortName ?? impact?.ongName ?? '—'}`}
         />
         <ImpactTile
           icon={<MetaWater size={36}/>}
@@ -216,7 +253,7 @@ export default function ProfileScreen() {
           <SettingsRow
             label="Compte"
             value={user?.isGuest ? 'Invité' : 'Complet'}
-            onPress={() => user?.isGuest && setMigrateOpen(true)}
+            onPress={user?.isGuest ? () => setMigrateOpen(true) : undefined}
           />
           <SettingsRow label="Record de série" value={`${streak?.longestStreak ?? 0} j`} divider={false}/>
         </View>
@@ -237,9 +274,11 @@ export default function ProfileScreen() {
               </View>
             ) : (
               <View style={{ marginTop: 14, gap: 12 }}>
-                <HAInput label="Nom d'utilisateur" value={mUsername} onChangeText={setMUsername}/>
-                <HAInput label="Email" value={mEmail} onChangeText={setMEmail} keyboardType="email-address"/>
-                <HAInput label="Mot de passe" value={mPassword} onChangeText={setMPassword} secureTextEntry/>
+                <HAInput label="Nom d'utilisateur" value={mUsername} onChangeText={setMUsername} autoComplete="username-new"/>
+                <HAInput label="Email" value={mEmail} onChangeText={setMEmail} keyboardType="email-address" autoComplete="email"/>
+                <HAInput label="Mot de passe" value={mPassword} onChangeText={setMPassword} secureTextEntry autoComplete="new-password"/>
+                <Text style={styles.sub}>8 caractères minimum, avec une minuscule et un chiffre.</Text>
+                {migrateError && <HAErrorBanner message={migrateError}/>}
                 <View style={{ marginTop: 6 }}>
                   <HAButton onPress={handleMigrate} loading={migrating}>Valider</HAButton>
                 </View>
@@ -251,6 +290,39 @@ export default function ProfileScreen() {
           </View>
         </View>
       )}
+
+      {/* Suppression du compte — promise dans la FAQ, exigée par l'App Store et Google Play */}
+      <View style={{ marginTop: 28 }}>
+        {!deleteOpen ? (
+          <Pressable onPress={() => setDeleteOpen(true)} accessibilityRole="button" style={styles.cancelBtn}>
+            <Text style={styles.deleteLink}>Supprimer mon compte</Text>
+          </Pressable>
+        ) : (
+          <View style={styles.warningCard}>
+            <Text style={styles.migrateIntro}>
+              Ton compte, ta série et ton historique seront effacés définitivement.
+              Les dons déjà générés restent attribués à leur ONG, de façon anonyme.
+            </Text>
+            {!user?.isGuest && (
+              <HAInput
+                label="Confirme avec ton mot de passe"
+                value={deletePassword} onChangeText={setDeletePassword}
+                secureTextEntry autoComplete="current-password"
+              />
+            )}
+            {deleteError && <HAErrorBanner message={deleteError}/>}
+            <HAButton onPress={handleDelete} loading={deleting} disabled={!user?.isGuest && !deletePassword}>
+              Supprimer définitivement
+            </HAButton>
+            <Pressable
+              onPress={() => { setDeleteOpen(false); setDeletePassword(''); setDeleteError(null); }}
+              disabled={deleting} accessibilityRole="button" style={styles.cancelBtn}
+            >
+              <Text style={styles.cancelText}>Annuler</Text>
+            </Pressable>
+          </View>
+        )}
+      </View>
     </ScrollView>
   );
 }
@@ -307,7 +379,7 @@ const styles = StyleSheet.create({
     fontFamily: haFonts.serif, fontSize: 56, color: HA.saffron,
     lineHeight: 56, marginTop: 6, letterSpacing: -1.12,
   },
-  bigEurosSubtitle: { fontSize: 12, color: HA.mu, marginTop: 4, fontFamily: haFonts.body },
+  bigEurosSubtitle: { fontSize: 12, color: HA.mu, marginTop: 4, textAlign: 'center', fontFamily: haFonts.body },
 
   grid: { marginTop: 22, flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
   tile: {
@@ -340,6 +412,15 @@ const styles = StyleSheet.create({
     borderWidth: 1.8, borderColor: HA.terra, borderStyle: 'dashed', borderRadius: 14,
   },
   migrateIntro: { fontSize: 13.5, color: HA.brownSoft, lineHeight: 20, fontFamily: haFonts.body },
+  warningCard: {
+    marginTop: 14, padding: 16, gap: 12,
+    backgroundColor: HA.redBg,
+    borderWidth: 1.8, borderColor: HA.red, borderRadius: 14,
+  },
+  cancelBtn: { paddingVertical: 8 },
+  deleteLink: {
+    textAlign: 'center', fontSize: 13, color: HA.red, fontWeight: '600', fontFamily: haFonts.body,
+  },
   cancelText: {
     textAlign: 'center', fontSize: 13, color: HA.mu, fontFamily: haFonts.body,
   },
