@@ -56,6 +56,7 @@
     display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; margin-top: 2.5rem;
   }
   @media (max-width: 820px) { .stat-grid { grid-template-columns: 1fr 1fr; } }
+  @media (max-width: 420px) { .stat-grid { grid-template-columns: 1fr; } }
   .stat-card {
     background: var(--card); border: 1.8px solid var(--brown);
     border-radius: 14px; padding: 1.4rem; box-shadow: 2px 3px 0 var(--brown);
@@ -106,7 +107,7 @@
 <!-- ─── NAV ─── -->
 <nav class="nav">
   <a href="index.html" class="logo">Human A<b>(i)</b>ds</a>
-  <div class="nav-links">
+  <div class="nav-links" id="nav-links">
     <a href="manifeste.html">Manifeste</a>
     <a href="comment-ca-marche.html">Comment ça marche</a>
     <a href="ong-partenaires.html">ONG partenaires</a>
@@ -114,6 +115,7 @@
     <a href="faq.html">FAQ</a>
   </div>
   <a href="index.html#download" class="npill">Télécharger</a>
+  <button type="button" class="nav-burger" aria-label="Menu" aria-expanded="false" aria-controls="nav-links"><span></span></button>
 </nav>
 
 <!-- ─── HERO ─── -->
@@ -132,10 +134,10 @@
     </div>
 
     <div class="live-counter">
-      <span class="eyebrow">Reversé à ce jour</span>
+      <span class="eyebrow">Généré à ce jour</span>
       <div class="num" data-ha-bind="total-euros">0,00 €</div>
       <div class="sub">Cumulé sur toute la durée du projet — toutes ONG confondues.</div>
-      <div class="live">● Connecté à la base de données</div>
+      <div class="live" id="live" role="status">Connexion à la base de données…</div>
     </div>
   </div>
 
@@ -152,7 +154,7 @@
     </div>
     <div class="stat-card">
       <div class="v"><i data-ha-bind="today-euros">0,00 €</i></div>
-      <div class="l">Reversé aujourd'hui</div>
+      <div class="l">Généré aujourd'hui</div>
       <div class="note">Reset chaque jour à 00 h UTC.</div>
     </div>
     <div class="stat-card">
@@ -180,27 +182,27 @@
       <div class="row">
         <div class="dot" style="background: var(--terra);"></div>
         <div class="name">PAM<small>Programme Alimentaire Mondial — alimentation</small></div>
-        <div class="v"><span data-ha-bind="ong:PAM:euros">0,00 €</span><small data-ha-bind="ong:PAM:units">0 rations</small></div>
+        <div class="v"><span data-ha-bind="ong:PAM:euros">0,00 €</span><small data-ha-bind="ong:PAM:units">0 grain de riz</small></div>
       </div>
       <div class="row">
         <div class="dot" style="background: var(--saffron);"></div>
         <div class="name">UNICEF<small>Eau, vaccins, enfance</small></div>
-        <div class="v"><span data-ha-bind="ong:UNICEF:euros">0,00 €</span><small data-ha-bind="ong:UNICEF:units">0 L d'eau</small></div>
+        <div class="v"><span data-ha-bind="ong:UNICEF:euros">0,00 €</span><small data-ha-bind="ong:UNICEF:units">0 ml d'eau</small></div>
       </div>
       <div class="row">
         <div class="dot" style="background: #D45050;"></div>
         <div class="name">MSF<small>Médecins Sans Frontières</small></div>
-        <div class="v"><span data-ha-bind="ong:MSF:euros">0,00 €</span><small data-ha-bind="ong:MSF:units">0 consultations</small></div>
+        <div class="v"><span data-ha-bind="ong:MSF:euros">0,00 €</span><small data-ha-bind="ong:MSF:units">0 comprimé</small></div>
       </div>
       <div class="row">
         <div class="dot" style="background: var(--green);"></div>
         <div class="name">CICR<small>Croix-Rouge internationale</small></div>
-        <div class="v"><span data-ha-bind="ong:CICR:euros">0,00 €</span><small data-ha-bind="ong:CICR:units">0 messages</small></div>
+        <div class="v"><span data-ha-bind="ong:CICR:euros">0,00 €</span><small data-ha-bind="ong:CICR:units">0 lettre</small></div>
       </div>
       <div class="row">
         <div class="dot" style="background: var(--brownS);"></div>
         <div class="name">HCR<small>Réfugiés & déplacés</small></div>
-        <div class="v"><span data-ha-bind="ong:HCR:euros">0,00 €</span><small data-ha-bind="ong:HCR:units">0 abris</small></div>
+        <div class="v"><span data-ha-bind="ong:HCR:euros">0,00 €</span><small data-ha-bind="ong:HCR:units">0 m² d'abri</small></div>
       </div>
     </div>
   </div>
@@ -285,7 +287,7 @@
         <p>L'endpoint <code style="font-family:'JetBrains Mono', monospace; background: var(--sand); padding: 1px 6px; border-radius: 4px;">GET /api/public/community-stats</code> retourne le JSON exact qui alimente cette page. Pas d'authentification, libre d'utilisation pour la presse ou la recherche.</p>
       </div>
       <div class="row gap-sm">
-        <a href="http://localhost:5100/scalar/v1" class="btn ghost" target="_blank">Documentation API ↗</a>
+        <a href="https://api.human-aids.org/api/public/community-stats" data-ha-api="/api/public/community-stats" class="btn ghost" target="_blank" rel="noopener">Voir le JSON ↗</a>
       </div>
     </div>
   </div>
@@ -313,14 +315,7 @@
         <ul>
           <li><a href="faq.html">FAQ</a></li>
           <li><a href="ong-partenaires.html#contact">Me contacter</a></li>
-          <li><a href="#">Mentions légales</a></li>
-        </ul>
-      </div>
-      <div>
-        <h5>Suivre</h5>
-        <ul>
-          <li><a href="#">GitHub</a></li>
-          <li><a href="#">LinkedIn</a></li>
+          <li>Mentions légales (à venir)</li>
         </ul>
       </div>
     </div>
@@ -331,6 +326,12 @@
   </div>
 </footer>
 
+<script>
+  // N'annonce la connexion que si l'API a vraiment répondu
+  const live = document.getElementById('live');
+  window.addEventListener('ha:stats', () => { live.textContent = 'Connecté à la base de données'; });
+  window.addEventListener('ha:stats-error', () => { live.textContent = 'Base de données injoignable, chiffres non à jour'; });
+</script>
 <script src="site.js"></script>
 </body>
 </html>

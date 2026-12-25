@@ -16,7 +16,23 @@ nav{position:fixed;top:0;left:0;right:0;z-index:200;padding:1.1rem 2.5rem;displa
 .nav-links{display:flex;gap:1.8rem;align-items:center;}
 .nav-links a{font-size:.86rem;font-weight:500;color:#5C3520;text-decoration:none;padding:.35rem 0;border-bottom:1.5px solid transparent;transition:color .15s,border-color .15s;}
 .nav-links a:hover{color:var(--terra);}
-@media (max-width: 820px){.nav-links{display:none;}nav{padding:.9rem 1.2rem;}}
+/* Menu mobile : mêmes règles que site.css, ouvert / fermé par site.js */
+.nav-burger{display:none;}
+@media (max-width: 820px){
+  nav{padding:.9rem 1.2rem;gap:.8rem;}
+  nav .npill{margin-left:auto;}
+  .nav-links{display:none;}
+  nav.open .nav-links{display:flex;flex-direction:column;align-items:stretch;gap:0;position:absolute;top:100%;left:0;right:0;padding:.4rem 1.2rem 1rem;background:var(--sand);border-bottom:2px solid var(--brown);}
+  nav.open .nav-links a{padding:.85rem 0;font-size:1rem;border-bottom:1px solid rgba(44,26,14,.1);}
+  .nav-burger{display:flex;align-items:center;justify-content:center;width:44px;height:44px;margin-right:-.6rem;background:none;border:none;cursor:pointer;}
+  .nav-burger span,.nav-burger span::before,.nav-burger span::after{display:block;width:22px;height:2px;border-radius:2px;background:var(--brown);position:relative;transition:transform .2s,background .2s;}
+  .nav-burger span::before,.nav-burger span::after{content:'';position:absolute;left:0;}
+  .nav-burger span::before{top:-7px;}
+  .nav-burger span::after{top:7px;}
+  nav.open .nav-burger span{background:transparent;}
+  nav.open .nav-burger span::before{transform:translateY(7px) rotate(45deg);}
+  nav.open .nav-burger span::after{transform:translateY(-7px) rotate(-45deg);}
+}
 .npill{padding:.5rem 1.2rem;background:var(--terra);color:var(--card);border-radius:100px;font-size:.82rem;font-weight:500;text-decoration:none;box-shadow:2px 3px 0 rgba(196,98,45,.4);transition:transform .15s;}
 .npill:hover{transform:translateY(-1px);}
 .prog{position:fixed;top:0;left:0;right:0;height:3px;z-index:300;}
@@ -78,19 +94,21 @@ nav{position:fixed;top:0;left:0;right:0;z-index:200;padding:1.1rem 2.5rem;displa
 /* RECEIVING HAND */
 #hr{top:73%;}
 
-/* FACE */
-#fac{top:37%;}
+/* FACE — GSAP recale ce SVG par son bord haut : la position est calculée pour finir au-dessus de "Merci." */
+#fac{top:calc(50% - 162px);}
 .smarc{stroke-dasharray:82;stroke-dashoffset:82;}
 
 /* GLOW */
-#gh{top:37%;width:230px;height:230px;border-radius:50%;background:radial-gradient(circle,rgba(232,160,32,.22) 0%,transparent 68%);z-index:2;}
+#gh{top:calc(50% - 108px);width:230px;height:230px;border-radius:50%;background:radial-gradient(circle,rgba(232,160,32,.22) 0%,transparent 68%);z-index:2;}
 
 /* MERCI */
 #mw{top:50%;white-space:nowrap;font-family:'Fraunces',serif;font-size:5.8rem;color:var(--terra);letter-spacing:-.02em;line-height:1;}
 .mc{display:inline-block;}
 
+@media (max-width: 820px){#mw{font-size:4.6rem;}}
+
 /* HEADLINE */
-#hw{top:64%;text-align:center;max-width:640px;font-family:'Fraunces',serif;font-size:clamp(1.9rem,3.5vw,2.9rem);line-height:1.12;color:var(--brown);}
+#hw{top:64%;text-align:center;width:min(640px,90vw);font-family:'Fraunces',serif;font-size:clamp(1.9rem,3.5vw,2.9rem);line-height:1.12;color:var(--brown);}
 #hw i{color:var(--terra);}
 
 /* STAGE COUNTER */
@@ -121,6 +139,14 @@ nav{position:fixed;top:0;left:0;right:0;z-index:200;padding:1.1rem 2.5rem;displa
 .tab{padding:.58rem 1.2rem;border-radius:100px;border:1.5px solid rgba(44,26,14,.2);background:var(--card);font-size:.82rem;font-weight:500;color:var(--mu);cursor:pointer;transition:all .2s;}
 .tab:hover{border-color:var(--terra);color:var(--terra);}
 .tab.on{background:var(--terra);border-color:var(--terra);color:#fff;box-shadow:2px 3px 0 rgba(196,98,45,.3);}
+.tabinfo{margin:-2.3rem auto 3.2rem;font-size:.95rem;color:#5C3520;min-height:1.5em;}
+.tabinfo b{color:var(--terra);font-weight:500;}
+/* Bibliothèques d'animation indisponibles ou animations réduites : on saute la scène */
+.no-anim #sw,.no-anim .prog{display:none;}
+.no-anim .below{padding-top:9rem;border-top:none;}
+#download{scroll-margin-top:6rem;}
+.fcols{display:grid;grid-template-columns:2fr 1fr 1fr;gap:2.5rem;padding-bottom:2.5rem;border-bottom:1px solid rgba(255,255,255,.1);}
+@media (max-width: 820px){.fcols{grid-template-columns:1fr 1fr;}.fcols>:first-child{grid-column:1/-1;}}
 .fcta{display:flex;flex-direction:column;align-items:center;gap:1rem;}
 .fcta p{font-size:.98rem;font-weight:300;color:var(--mu);max-width:400px;line-height:1.7;}
 .btn{display:inline-flex;align-items:center;gap:.5rem;padding:.88rem 2rem;background:var(--terra);color:var(--card);border-radius:100px;font-weight:600;font-size:.98rem;text-decoration:none;box-shadow:3px 4px 0 rgba(196,98,45,.4);transition:transform .15s;}
@@ -131,14 +157,15 @@ nav{position:fixed;top:0;left:0;right:0;z-index:200;padding:1.1rem 2.5rem;displa
 
 <nav>
   <a href="index.html" class="logo" style="text-decoration:none;">Human A<b>(i)</b>ds</a>
-  <div class="nav-links">
+  <div class="nav-links" id="nav-links">
     <a href="manifeste.html">Manifeste</a>
     <a href="comment-ca-marche.html">Comment ça marche</a>
     <a href="ong-partenaires.html">ONG partenaires</a>
     <a href="transparence.html">Transparence</a>
     <a href="faq.html">FAQ</a>
   </div>
-  <a href="#below" class="npill">Télécharger</a>
+  <a href="#download" class="npill">Télécharger</a>
+  <button type="button" class="nav-burger" aria-label="Menu" aria-expanded="false" aria-controls="nav-links"><span></span></button>
 </nav>
 <div class="prog"><div class="pf" id="pf"></div></div>
 
@@ -194,7 +221,7 @@ nav{position:fixed;top:0;left:0;right:0;z-index:200;padding:1.1rem 2.5rem;displa
 
   <!-- EURO SYMBOL -->
   <div class="el" id="eu">€</div>
-  <div class="el" id="cap"><strong>Revenu pub généré</strong>Chaque pub crée un don immédiat.</div>
+  <div class="el" id="cap"><strong>Revenu pub généré</strong>Chaque pub vue alimente un don.</div>
 
   <!-- FORK SVG PATHS -->
   <svg class="el" id="fsvg" viewBox="0 0 580 130" fill="none" overflow="visible">
@@ -209,7 +236,7 @@ nav{position:fixed;top:0;left:0;right:0;z-index:200;padding:1.1rem 2.5rem;displa
       <div class="cfill" id="cfl" style="background:#4A9EB5"></div>
     </div>
     <div class="cname" id="cnl">Eau potable</div>
-    <div class="csub" id="csl">UNICEF · 0,5 L / clic</div>
+    <div class="csub" id="csl">UNICEF · 0,5 L ≈ 18 clics</div>
   </div>
 
   <!-- CAUSE CARD RIGHT -->
@@ -219,7 +246,7 @@ nav{position:fixed;top:0;left:0;right:0;z-index:200;padding:1.1rem 2.5rem;displa
       <div class="cfill" id="cfr" style="background:var(--saffron)"></div>
     </div>
     <div class="cname" id="cnr">Ration alimentaire</div>
-    <div class="csub" id="csr">PAM · 80 g de riz / clic</div>
+    <div class="csub" id="csr">PAM · 80 g de riz ≈ 25 clics</div>
   </div>
 
   <!-- RECEIVING HAND — palm UP, fingers spread upward, cupped to catch -->
@@ -312,16 +339,17 @@ nav{position:fixed;top:0;left:0;right:0;z-index:200;padding:1.1rem 2.5rem;displa
     <button class="tab" data-ong="cicr">✉️ CICR</button>
     <button class="tab" data-ong="hcr">🏕️ HCR</button>
   </div>
-  <div class="fcta">
-    <p>Téléchargez Human A(i)ds gratuitement. Jouez chaque jour. Votre impact grandit en temps réel.</p>
-    <a href="#" class="btn">Commencer à aider →</a>
+  <p class="tabinfo" id="tabinfo" aria-live="polite"></p>
+  <div class="fcta" id="download">
+    <p>Human A(i)ds est gratuite et encore en bêta privée, pas sur les stores pour l'instant. Écrivez-moi pour faire partie des premiers testeurs.</p>
+    <a href="mailto:hello@human-aids.org?subject=Tester%20Human%20A(i)ds" class="btn">Devenir testeur →</a>
   </div>
 </section>
 
 <!-- ═══════════════════════ FOOTER ═══════════════════════════ -->
 <footer style="background:var(--brown);color:rgba(255,255,255,.78);padding:4rem 0 2rem;margin-top:0;font-family:'DM Sans',sans-serif;">
   <div style="width:100%;max-width:1200px;margin:0 auto;padding:0 1.8rem;">
-    <div style="display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:2.5rem;padding-bottom:2.5rem;border-bottom:1px solid rgba(255,255,255,.1);">
+    <div class="fcols">
       <div style="max-width:320px;">
         <div style="font-family:'Fraunces',serif;font-style:italic;font-size:1.2rem;color:var(--card);">Human A<b style="color:var(--saffron);font-style:normal;">(i)</b>ds</div>
         <p style="color:rgba(255,255,255,.62);font-size:.92rem;margin-top:.6rem;line-height:1.55;">Chaque clic que vous faites change une vie. Une minute par jour en impact humanitaire mesurable.</p>
@@ -339,17 +367,8 @@ nav{position:fixed;top:0;left:0;right:0;z-index:200;padding:1.1rem 2.5rem;displa
         <h5 style="font-family:'Fraunces',serif;font-style:italic;font-size:1rem;color:var(--card);margin-bottom:1rem;font-weight:400;">Support</h5>
         <ul style="list-style:none;display:flex;flex-direction:column;gap:.5rem;font-size:.9rem;padding:0;margin:0;">
           <li><a href="faq.html" style="color:rgba(255,255,255,.78);text-decoration:none;">FAQ</a></li>
-          <li><a href="#" style="color:rgba(255,255,255,.78);text-decoration:none;">Nous contacter</a></li>
-          <li><a href="#" style="color:rgba(255,255,255,.78);text-decoration:none;">Presse</a></li>
-          <li><a href="#" style="color:rgba(255,255,255,.78);text-decoration:none;">Mentions légales</a></li>
-        </ul>
-      </div>
-      <div>
-        <h5 style="font-family:'Fraunces',serif;font-style:italic;font-size:1rem;color:var(--card);margin-bottom:1rem;font-weight:400;">Suivre</h5>
-        <ul style="list-style:none;display:flex;flex-direction:column;gap:.5rem;font-size:.9rem;padding:0;margin:0;">
-          <li><a href="#" style="color:rgba(255,255,255,.78);text-decoration:none;">Instagram</a></li>
-          <li><a href="#" style="color:rgba(255,255,255,.78);text-decoration:none;">LinkedIn</a></li>
-          <li><a href="#" style="color:rgba(255,255,255,.78);text-decoration:none;">Newsletter</a></li>
+          <li><a href="ong-partenaires.html#contact" style="color:rgba(255,255,255,.78);text-decoration:none;">Me contacter</a></li>
+          <li>Mentions légales (à venir)</li>
         </ul>
       </div>
     </div>
@@ -360,53 +379,47 @@ nav{position:fixed;top:0;left:0;right:0;z-index:200;padding:1.1rem 2.5rem;displa
   </div>
 </footer>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
-<script src="https://unpkg.com/@studio-freight/lenis@1.0.42/dist/lenis.min.js"></script>
+<script src="https://unpkg.com/gsap@3.12.5/dist/gsap.min.js" integrity="sha384-g4NTh/Iv5PPU4xPyhEWqPcwtNXOvdaDI8LLnyYfyNZOjKJeYQyjzQ9X5275eBjpt" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/gsap@3.12.5/dist/ScrollTrigger.min.js" integrity="sha384-Z3REaz79l2IaAZqJsSABtTbhjgOUYyV3p90XNnAPCSHg3EMTz1fouunq9WZRtj3d" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@studio-freight/lenis@1.0.42/dist/lenis.min.js" integrity="sha384-li4UtcFCH6QeUqR4JyV58/VgTprMuz9aauj+oWtew7V4Y7ZVjnvz5px9Y3UCG0Ea" crossorigin="anonymous"></script>
 <script>
-gsap.registerPlugin(ScrollTrigger);
-
-/* ── LENIS ──────────────────────────────────────────────── */
-const lenis = new Lenis({ duration: 1.15, easing: t => Math.min(1, 1.001 - Math.pow(2, -10 * t)) });
-lenis.on('scroll', ScrollTrigger.update);
-gsap.ticker.add(time => lenis.raf(time * 1000));
-gsap.ticker.lagSmoothing(0);
-
 /* ── ONG DATA ───────────────────────────────────────────── */
 const ONG = {
   pam: {
-    l:{ name:"Ration alimentaire", sub:"PAM · 80 g de riz / clic", fill:"var(--saffron)",
+    l:{ name:"Ration alimentaire", sub:"PAM · 80 g de riz ≈ 25 clics", fill:"var(--saffron)",
         svg:`<path d="M6 36Q6 48 28 50Q50 48 50 36L47 22Q44 14 28 14Q12 14 9 22Z" fill="var(--saffron)" opacity=".22" stroke="#5C3520" stroke-width="2"/><ellipse cx="28" cy="22" rx="19" ry="8" fill="var(--card)" stroke="#5C3520" stroke-width="1.8"/><circle cx="22" cy="34" r="2" fill="#C8865A" opacity=".7"/><circle cx="28" cy="30" r="2" fill="#C8865A" opacity=".7"/><circle cx="34" cy="36" r="2" fill="#C8865A" opacity=".7"/>` },
-    r:{ name:"Pain & Céréales", sub:"PAM · 1 miche / semaine", fill:"#D4952A",
+    r:{ name:"Pain & Céréales", sub:"PAM · aide alimentaire", fill:"#D4952A",
         svg:`<rect x="6" y="18" width="44" height="24" rx="12" fill="#D4952A" opacity=".25" stroke="#5C3520" stroke-width="2"/><path d="M8 30Q28 22 48 30" stroke="#9A6040" stroke-width="1.5" fill="none"/>` }
   },
   unicef: {
-    l:{ name:"Eau potable", sub:"UNICEF · 0,5 L / clic", fill:"#4A9EB5",
+    l:{ name:"Eau potable", sub:"UNICEF · 0,5 L ≈ 18 clics", fill:"#4A9EB5",
         svg:`<path d="M28 4Q46 26 46 40A18 18 0 0 1 10 40Q10 26 28 4Z" fill="#4A9EB5" opacity=".22" stroke="#5C3520" stroke-width="2"/>` },
-    r:{ name:"Vaccins", sub:"UNICEF · 1 dose / 10 clics", fill:"#60B080",
+    r:{ name:"Vaccins", sub:"UNICEF · santé des enfants", fill:"#60B080",
         svg:`<rect x="22" y="8" width="12" height="36" rx="6" fill="#60B080" opacity=".28" stroke="#5C3520" stroke-width="2"/><rect x="10" y="22" width="36" height="12" rx="6" fill="#60B080" opacity=".28" stroke="#5C3520" stroke-width="2"/>` }
   },
   msf: {
-    l:{ name:"Soins médicaux", sub:"MSF · 1 consultation / clic", fill:"#D45050",
+    l:{ name:"Soins médicaux", sub:"MSF · 1 consultation ≈ 320 clics", fill:"#D45050",
         svg:`<rect x="22" y="8" width="12" height="40" rx="6" fill="#D45050" opacity=".25" stroke="#5C3520" stroke-width="2"/><rect x="8" y="24" width="40" height="12" rx="6" fill="#D45050" opacity=".25" stroke="#5C3520" stroke-width="2"/>` },
-    r:{ name:"Médicaments", sub:"MSF · 5 comprimés / clic", fill:"var(--saffron)",
+    r:{ name:"Médicaments", sub:"MSF · traitements d'urgence", fill:"var(--saffron)",
         svg:`<ellipse cx="28" cy="32" rx="20" ry="11" fill="var(--saffron)" opacity=".28" stroke="#5C3520" stroke-width="2" transform="rotate(-30 28 32)"/><line x1="12" y1="20" x2="44" y2="44" stroke="#5C3520" stroke-width="1.8"/>` }
   },
   cicr: {
-    l:{ name:"Protection", sub:"CICR · 1 famille / 20 clics", fill:"#D45050",
+    l:{ name:"Protection", sub:"CICR · civils et familles", fill:"#D45050",
         svg:`<path d="M28 5L46 16L46 38Q46 50 28 58Q10 50 10 38L10 16Z" fill="#D45050" opacity=".2" stroke="#5C3520" stroke-width="2"/>` },
-    r:{ name:"Premiers secours", sub:"CICR · Kit / 50 clics", fill:"#4A9EB5",
+    r:{ name:"Premiers secours", sub:"CICR · zones de conflit", fill:"#4A9EB5",
         svg:`<rect x="14" y="10" width="28" height="36" rx="5" fill="#4A9EB5" opacity=".2" stroke="#5C3520" stroke-width="2"/><rect x="8" y="22" width="40" height="12" rx="5" fill="#4A9EB5" opacity=".2" stroke="#5C3520" stroke-width="2"/>` }
   },
   hcr: {
-    l:{ name:"Abri d'urgence", sub:"HCR · 1 tente / 100 clics", fill:"var(--terra)",
+    l:{ name:"Abri d'urgence", sub:"HCR · 1 tente ≈ 1 200 clics", fill:"var(--terra)",
         svg:`<path d="M8 46L28 10L48 46Z" fill="var(--terra)" opacity=".22" stroke="#5C3520" stroke-width="2"/><line x1="8" y1="46" x2="48" y2="46" stroke="#5C3520" stroke-width="2"/><rect x="24" y="32" width="8" height="14" rx="2" fill="#5C3520" opacity=".35"/>` },
-    r:{ name:"Couvertures", sub:"HCR · 1 couv. / 30 clics", fill:"#9A80C8",
+    r:{ name:"Couvertures", sub:"HCR · biens essentiels", fill:"#9A80C8",
         svg:`<path d="M6 18Q28 12 50 18L52 46Q28 54 4 46Z" fill="#9A80C8" opacity=".22" stroke="#5C3520" stroke-width="2"/><path d="M8 28Q28 22 48 28" stroke="#9A80C8" stroke-width="1.5" fill="none" stroke-dasharray="4 4"/>` }
   }
 };
 
 let activeOng = 'pam';
+let act3Done = false;   // passe à true quand l'animation a rempli les cartes
+let ongStats = [];      // montants par ONG, fournis par site.js
 function applyOng(key) {
   activeOng = key;
   document.querySelectorAll('.tab').forEach(t => t.classList.toggle('on', t.dataset.ong === key));
@@ -417,10 +430,34 @@ function applyOng(key) {
     document.getElementById('cn' + s).textContent = d.name;
     document.getElementById('cs' + s).textContent = d.sub;
     // Re-trigger fill if act3 already ran
-    if (act3Done) setTimeout(() => { const f = document.getElementById('cf'+s); if(f) gsap.set(f, {height:'100%'}); }, 50);
+    if (act3Done) setTimeout(() => { const f = document.getElementById('cf'+s); if(f) f.style.height = '100%'; }, 50);
   });
+  renderTabInfo();
+}
+
+// Les cartes sont dans la scène, hors de vue ici : ce texte rend le choix visible sous les onglets.
+function renderTabInfo() {
+  const { l, r } = ONG[activeOng];
+  const short = activeOng.toUpperCase();
+  const stats = ongStats.find(o => o.shortName === short);
+  const info = document.getElementById('tabinfo');
+  info.textContent = `${l.name}, ${r.name.toLowerCase()} · `;
+  const amount = document.createElement('b');
+  amount.textContent = `${window.HA?.formatEuros(stats?.totalEuros ?? 0) ?? '0,00 €'} générés pour ${short}`;
+  info.append(amount);
 }
 document.getElementById('tabs').addEventListener('click', e => { const t = e.target.closest('.tab'); if(t) applyOng(t.dataset.ong); });
+renderTabInfo();
+
+/* ── ANIMATION AU SCROLL ────────────────────────────────── */
+function initAnimation() {
+gsap.registerPlugin(ScrollTrigger);
+
+/* ── LENIS ──────────────────────────────────────────────── */
+const lenis = new Lenis({ duration: 1.15, easing: t => Math.min(1, 1.001 - Math.pow(2, -10 * t)) });
+lenis.on('scroll', ScrollTrigger.update);
+gsap.ticker.add(time => lenis.raf(time * 1000));
+gsap.ticker.lagSmoothing(0);
 
 /* ── CANVAS COINS ───────────────────────────────────────── */
 const cvs = document.getElementById('cvs');
@@ -500,7 +537,6 @@ gsap.set('#hw', {opacity:0, y:18});
 gsap.set('#sctr', {opacity:0, y:10});
 
 /* ── GSAP TIMELINE ──────────────────────────────────────── */
-let act3Done = false;
 let scrollP = 0;
 
 const tl = gsap.timeline({
@@ -568,6 +604,11 @@ tl
 
 tl.to('#hw', {opacity:1, y:0, duration:.7}, 9.6)
   .to('#sctr', {opacity:1, y:0, duration:.55}, 9.88);
+}
+
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+if (window.gsap && window.ScrollTrigger && window.Lenis && !reducedMotion) initAnimation();
+else document.documentElement.classList.add('no-anim');
 
 /* ── BELOW COUNTER ──────────────────────────────────────── */
 // L'hydratation des compteurs est gérée par site.js : il fetch
@@ -577,7 +618,9 @@ tl.to('#hw', {opacity:1, y:0, duration:.7}, 9.6)
 //
 // Petit comportement supplémentaire : on relance l'hydratation toutes les
 // 30 s pour suivre l'évolution en temps réel sans recharger la page.
-window.addEventListener('ha:stats', () => {
+window.addEventListener('ha:stats', e => {
+  ongStats = e.detail.ongs;
+  renderTabInfo();
   if (window.__haRefresher) return;
   // 35 s > 30 s du cache interne de site.js, donc le re-fetch s'effectue
   // réellement à chaque tick.
